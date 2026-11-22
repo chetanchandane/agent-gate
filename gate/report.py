@@ -94,8 +94,15 @@ class VersionLatency(BaseModel):
 class CostLatency(BaseModel):
     """Section 5: total spend, component breakdown, and per-version latency."""
 
+    # Spend of the process that wrote the report. Usually near zero, because the
+    # report reuses cached attempts.
     total_usd: float = 0.0
     cost_known: bool = True
+    # Agent spend summed over every attempt in the run cache, across all
+    # commands. Judge and improver calls are not cached, so they are excluded.
+    recorded_usd: float | None = None
+    recorded_attempts: int = 0
+    recorded_known: bool = True
     components: list[CostComponent] = Field(default_factory=list)
     per_version_latency: list[VersionLatency] = Field(default_factory=list)
 

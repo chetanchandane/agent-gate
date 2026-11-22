@@ -1,6 +1,6 @@
 # agent-gate results
 
-Generated 2026-11-05T19:11:31Z. Agent model `claude-haiku-5-5`,
+Generated 2026-11-22T22:06:48Z. Agent model `claude-haiku-5-5`,
 judge model `claude-haiku-5-5`. First policy `v1`,
 latest policy `v2`.
 
@@ -63,7 +63,8 @@ failed and the cases they regressed. Numbers are real and vary between runs.
 
 ## 5. Cost and latency
 
-Total spend $0.0000.
+Agent spend recorded in the run cache: $25.7092 over 3,211 attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.
+This report command spent $0.0000.
 
 
 | Version | p50 latency | p95 latency |

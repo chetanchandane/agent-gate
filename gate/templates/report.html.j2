@@ -150,10 +150,13 @@
 
 <section>
   <h2 style="font-size:1.1rem">5. Cost and latency</h2>
-  <p>Total spend {{ data.cost.total_usd | usd }}{% if not data.cost.cost_known %} (pricing unknown, estimated){% endif %}.</p>
+  {% if data.cost.recorded_usd is not none %}
+  <p>Agent spend recorded in the run cache: {{ data.cost.recorded_usd | usd }}{% if not data.cost.recorded_known %} (some costs unknown, so this is a lower bound){% endif %} over {{ '{:,}'.format(data.cost.recorded_attempts) }} attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
+  {% endif %}
+  <p>This report command spent {{ data.cost.total_usd | usd }}{% if not data.cost.cost_known %} (pricing unknown, estimated){% endif %}.</p>
   {% if data.cost.components %}
   <table>
-    <caption>Spend by component</caption>
+    <caption>Spend by component (this report command)</caption>
     <thead><tr><th>Component</th><th>Spend</th></tr></thead>
     <tbody>
     {% for comp in data.cost.components %}

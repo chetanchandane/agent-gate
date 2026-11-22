@@ -186,21 +186,28 @@ def run_adversarial_live(root: Path, console: Console) -> None:
     _print_spend(console, ctx)
 
 
+def cached_spend(cache_path: Path) -> tuple[int, float, bool]:
+    """Attempt count, summed agent cost, and whether every cost was known.
+
+    Reads the run cache only, so it makes no API calls. Judge and improver
+    calls are not cached attempts and are not included.
+    """
+    attempts = RunCache(cache_path).attempts()
+    costs = [a.result.cost_usd for a in attempts]
+    known = [c for c in costs if c is not None]
+    return len(attempts), sum(known), len(known) == len(costs)
+
+
 def run_cost(root: Path, console: Console) -> None:
     """Show spend recorded in the run cache and the remaining budget (no API calls)."""
     settings = Settings()
     cache_path = root / ".cache" / "runs.jsonl"
-    cache = RunCache(cache_path)
-    attempts = cache.attempts()
-    costs = [a.result.cost_usd for a in attempts]
-    known = [c for c in costs if c is not None]
-    total = sum(known)
-    cost_known = len(known) == len(costs)
+    count, total, cost_known = cached_spend(cache_path)
     table = Table(title="spend (from run cache)")
     table.add_column("metric")
     table.add_column("value", justify="right")
     spend_str = f"${total:.4f}" if cost_known else f"~${total:.4f} (some unknown)"
-    table.add_row("cached attempts", str(len(attempts)))
+    table.add_row("cached attempts", str(count))
     table.add_row("recorded spend", spend_str)
     table.add_row("spend cap", f"${settings.max_spend_usd:.2f}")
     remaining = (
@@ -392,7 +399,14 @@ def run_report_live(root: Path, console: Console, out_dir: Path) -> None:
         categories=category_map(sets),
         decisions=load_decisions(root),
         versions=build_version_rows(root, first, latest, first_version, latest_version),
-        cost=build_cost_latency(ctx, first, latest, first_version, latest_version),
+        cost=build_cost_latency(
+            ctx,
+            first,
+            latest,
+            first_version,
+            latest_version,
+            cache_path=root / ".cache" / "runs.jsonl",
+        ),
     )
     md_path, html_path = report.write_reports(out_dir, data)
     console.print(f"[green]Wrote {md_path} and {html_path}[/green]")
@@ -506,8 +520,13 @@ def build_cost_latency(
     latest: dict[str, SetResult],
     first_version: str,
     latest_version: str,
+    cache_path: Path | None = None,
 ) -> CostLatency:
-    """Total spend and per-version latency for the report's cost section."""
+    """Recorded spend, this command's spend, and per-version latency.
+
+    `ctx.spend` covers only the current process. A report built from cached
+    attempts spends almost nothing, so the run's spend comes from the cache.
+    """
     from gate.report import VersionLatency
 
     per_version: list[VersionLatency] = []
@@ -521,9 +540,18 @@ def build_cost_latency(
             per_version.append(VersionLatency(version=version, p50_ms=p50, p95_ms=p95))
     from gate.report import CostComponent
 
+    recorded_usd: float | None = None
+    recorded_attempts = 0
+    recorded_known = True
+    if cache_path is not None:
+        recorded_attempts, recorded_usd, recorded_known = cached_spend(cache_path)
+
     return CostLatency(
         total_usd=ctx.spend.total_cost_usd,
         cost_known=ctx.spend.cost_known,
+        recorded_usd=recorded_usd,
+        recorded_attempts=recorded_attempts,
+        recorded_known=recorded_known,
         components=[
             CostComponent(name=name, cost_usd=amount)
             for name, amount in sorted(ctx.spend.component_costs.items())

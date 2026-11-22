@@ -446,3 +446,21 @@ One dated entry per deviation from the PRD or notable implementation choice.
   to dev; the improver accepted `cand-0001` as `v2` (dev +0.25) and rejected
   three candidates; all three hand written adversarial candidates were rejected.
   `reports/report.html` and `reports/RESULTS.md` capture the full outcome.
+
+## 2026-11-22 Report total spend read from the run cache
+
+- The report's section 5 said "Total spend $0.0000" on the published page. It
+  printed `ctx.spend`, which counts only the process that wrote the report, and
+  a report built from cached attempts makes no calls. The per-version cost
+  column was correct; only the total was wrong.
+- Section 5 now shows the agent spend summed over every attempt in the run
+  cache (`cached_spend`, shared with the `cost` command): 25.71 USD over 3,211
+  attempts. The current command's own spend is shown separately.
+- Known gap, stated on the page: judge and improver calls are not cached
+  attempts, so they are not in the recorded figure. The full first run was about
+  27.70 USD (see "First live run"), so roughly 2 USD is judge and improver cost.
+  Persisting per-command spend to disk would close this; not done here.
+- The report was regenerated from the cache with an invalid API key and a
+  0.0001 USD cap, so any uncached call would fail instead of spending. It spent
+  0.0000 USD and every headline number is unchanged. `docs/index.html` is the
+  regenerated `reports/report.html`.

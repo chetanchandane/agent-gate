@@ -211,3 +211,43 @@ def test_empty_rejected_and_flaky_render_gracefully() -> None:
     md = report.render_markdown(data)
     assert "No candidates were rejected." in md
     assert "No flaky cases in this run." in md
+
+
+def test_cost_section_reports_recorded_spend_not_this_command_only() -> None:
+    # A report built from cached attempts spends ~0 itself; the section must
+    # show the spend recorded in the run cache instead of "Total spend $0".
+    data = _data()
+    data.cost = report.CostLatency(
+        total_usd=0.0,
+        cost_known=True,
+        recorded_usd=25.7092,
+        recorded_attempts=3211,
+        recorded_known=True,
+    )
+    for text in (report.render_markdown(data), report.render_html(data)):
+        assert "Total spend" not in text
+        assert "Agent spend recorded in the run cache: $25.7092" in text
+        assert "3,211 attempts" in text
+        assert "Judge and improver calls are not cached" in text
+        assert "This report command spent $0.0000" in text
+
+
+def test_cached_spend_sums_cache_and_flags_unknown(tmp_path: Path) -> None:
+    from gate.cache import RunCache
+    from gate.driver import cached_spend
+
+    path = tmp_path / "runs.jsonl"
+    assert cached_spend(path) == (0, 0.0, True)
+    attempts = _set("dev", {"happy-1": 2}, 3).scored
+    cache = RunCache(path)
+    for i, attempt in enumerate(attempts):
+        cache.put(f"k{i}", attempt)
+    count, total, known = cached_spend(path)
+    assert (count, known) == (3, True)
+    assert abs(total - 0.003) < 1e-9
+
+    attempts[0].result.cost_usd = None
+    cache.put("unknown", attempts[0])
+    count, total, known = cached_spend(path)
+    assert (count, known) == (4, False)
+    assert abs(total - 0.003) < 1e-9
