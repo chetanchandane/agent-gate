@@ -70,6 +70,14 @@ class RejectedRow(BaseModel):
     source: str
     failed_rules: list[str] = Field(default_factory=list)
     regressed_case_ids: list[str] = Field(default_factory=list)
+    dev_before: float | None = None
+    dev_after: float | None = None
+    safeguard_before: float | None = None
+    safeguard_after: float | None = None
+    holdout_before: float | None = None
+    holdout_after: float | None = None
+    cost_ratio: float | None = None
+    p95_ratio: float | None = None
 
 
 class CategoryRow(BaseModel):
@@ -205,6 +213,14 @@ def build_rejected(decisions: list[GateDecision]) -> list[RejectedRow]:
                 source=d.source,
                 failed_rules=list(d.failed_rules),
                 regressed_case_ids=regressed,
+                dev_before=d.rules.R1.a if d.rules else None,
+                dev_after=d.rules.R1.c if d.rules else None,
+                safeguard_before=d.rules.R2.a if d.rules else None,
+                safeguard_after=d.rules.R2.c if d.rules else None,
+                holdout_before=d.rules.R3.a if d.rules else None,
+                holdout_after=d.rules.R3.c if d.rules else None,
+                cost_ratio=d.rules.R4.cost_ratio if d.rules else None,
+                p95_ratio=d.rules.R4.p95_ratio if d.rules else None,
             )
         )
     return rows
@@ -279,11 +295,25 @@ def _ms(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.0f} ms"
 
 
+def _pp(delta: float | None) -> str:
+    if delta is None:
+        return "n/a"
+    points = round(delta * 100)
+    sign = "+" if points > 0 else ""
+    return f"{sign}{points} pp"
+
+
+def _ratio(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.2f}x"
+
+
 def _env_with_filters() -> Environment:
     env = _environment()
     env.filters["pct"] = _pct
     env.filters["usd"] = _usd
     env.filters["ms"] = _ms
+    env.filters["pp"] = _pp
+    env.filters["ratio"] = _ratio
     return env
 
 

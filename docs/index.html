@@ -3,315 +3,3220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agent-gate report</title>
+<title>Agent Gate — Regression Gate Report</title>
+<meta name="description" content="Deterministic CI regression gate for LLM agent policies. Verified benchmark results, blocked adversarial PRs, and cost/latency telemetry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-         margin: 2rem auto; max-width: 60rem; padding: 0 1rem; line-height: 1.5; }
-  h1 { margin-bottom: 0.25rem; }
-  .meta { color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
-  table { border-collapse: collapse; width: 100%; margin: 0.5rem 0 1.5rem; font-size: 0.92rem; }
-  th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
-  th { background: rgba(127,127,127,0.12); }
-  caption { caption-side: top; text-align: left; font-weight: 600; margin-bottom: 0.3rem; }
-  .rejected th { background: rgba(200,80,80,0.18); }
-  .bar-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0; }
-  .bar-label { width: 11rem; font-size: 0.9rem; }
-  .bar-num { width: 3rem; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
-  svg .before { fill: #9aa7b1; }
-  svg .after { fill: #3b82f6; }
-  ul { margin-top: 0.3rem; }
-  footer { color: #666; font-size: 0.85rem; margin-top: 2rem; }
-  .about { background: rgba(127,127,127,0.08); border-radius: 8px;
-           padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
-  .about h2 { margin-top: 0; font-size: 1.1rem; }
-  .about p { margin: 0.5rem 0; }
+  :root {
+    --bg: #0b0b0c;
+    --bg-elevated: #0e0e10;
+    --surface: #141417;
+    --surface-2: #1b1b20;
+    --surface-hover: #1f1f25;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #f5f5f7;
+    --text-dim: #b4b4bc;
+    --muted: #86868f;
+    --accent: #f5f5f7;
+    --accent-ink: #0b0b0c;
+    --status-green: #10b981;
+    --green-soft: #6ee7b7;
+    --status-green-bg: rgba(16, 185, 129, 0.12);
+    --status-green-border: rgba(16, 185, 129, 0.28);
+    --accent-warm: #e06c5a;
+    --warm-bg: rgba(224, 108, 90, 0.12);
+    --warm-border: rgba(224, 108, 90, 0.32);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.12);
+    --amber-border: rgba(245, 158, 11, 0.30);
+    --slate-bar: #525866;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --max: 1120px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ease: 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    scroll-padding-top: 76px;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  code, pre, .mono {
+    font-family: var(--mono);
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--ease), border-color var(--ease), background-color var(--ease);
+  }
+
+  button {
+    font-family: var(--sans);
+  }
+
+  /* ===== Sticky Navigation & Progress ===== */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    background: rgba(11, 11, 12, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .site-header__inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .brand__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--status-green);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  }
+
+  .brand__name {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .brand__ver {
+    display: none;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .jump-nav {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+
+  .jump-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jump-nav__link {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .jump-nav__link:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .jump-nav__link.is-active {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mobile-jump-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 16px 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .mobile-jump-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-progress {
+    height: 2px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+  }
+
+  .scroll-progress__bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--status-green), var(--green-soft));
+    transition: width 60ms linear;
+  }
+
+  /* ===== Buttons ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform var(--ease), background-color var(--ease), border-color var(--ease), color var(--ease);
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn--sm {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .btn--primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  .btn--primary:hover {
+    background: #ffffff;
+  }
+
+  .btn--glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    border-color: var(--border-strong);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .btn--glass:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+
+  .btn--green {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1));
+    color: #ecfdf5;
+  }
+
+  .btn--green:hover {
+    background: var(--status-green);
+    border-color: var(--status-green);
+    color: #052216;
+  }
+
+  /* ===== Layout & Sections ===== */
+  .container {
+    max-width: var(--max);
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .page-section {
+    border-top: 1px solid var(--border);
+    padding: 44px 0;
+  }
+
+  .page-section--hero {
+    border-top: 0;
+    padding: 36px 0 44px;
+    background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.09), transparent 70%);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .eyebrow--green {
+    color: var(--green-soft);
+  }
+
+  .section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .section-head h2 {
+    font-family: var(--serif);
+    font-size: clamp(1.55rem, 4vw, 2.2rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .section-sub {
+    margin: 0;
+    max-width: 72ch;
+    color: var(--text-dim);
+    font-size: 0.94rem;
+    line-height: 1.55;
+  }
+
+  /* ===== Hero ===== */
+  .hero-title {
+    font-family: var(--serif);
+    font-size: clamp(2.15rem, 6.2vw, 3.6rem);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    margin: 14px 0 14px;
+    max-width: 19ch;
+    color: var(--text);
+  }
+
+  .hero-pitch {
+    margin: 0 0 22px;
+    max-width: 68ch;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .meta-strip code {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  /* ===== KPI Grid ===== */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kpi-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kpi-card__label {
+    font-family: var(--mono);
+    font-size: 0.71rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .kpi-card__value {
+    font-family: var(--mono);
+    font-size: clamp(1.32rem, 3.2vw, 1.62rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-card__sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .pill--green {
+    color: var(--green-soft);
+    background: var(--status-green-bg);
+    border-color: var(--status-green-border);
+  }
+
+  .pill--warm {
+    color: #fda498;
+    background: var(--warm-bg);
+    border-color: var(--warm-border);
+  }
+
+  .pill--amber {
+    color: #fcd34d;
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+  }
+
+  /* ===== Video Walkthrough Facade Card ===== */
+  .walkthrough-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .walkthrough-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: radial-gradient(circle at 78% 22%, rgba(16, 185, 129, 0.16), transparent 55%),
+      linear-gradient(135deg, #111216 0%, #0b0b0d 100%);
+    background-size: cover;
+    background-position: center;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: left;
+  }
+
+  .walkthrough-thumb__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 11, 12, 0.18), rgba(11, 11, 12, 0.65));
+    transition: background var(--ease);
+  }
+
+  .walkthrough-thumb:hover .walkthrough-thumb__scrim {
+    background: linear-gradient(180deg, rgba(11, 11, 12, 0.08), rgba(11, 11, 12, 0.5));
+  }
+
+  .walkthrough-thumb__svg {
+    position: relative;
+    z-index: 1;
+    width: 88%;
+    max-width: 440px;
+    height: auto;
+    opacity: 0.92;
+  }
+
+  .walkthrough-thumb__badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(11, 11, 12, 0.88);
+    border: 1px solid var(--border-strong);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--green-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .walkthrough-thumb__duration {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(11, 11, 12, 0.9);
+    border: 1px solid var(--border-strong);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text);
+  }
+
+  .walkthrough-thumb__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(245, 245, 247, 0.96);
+    color: #0b0b0c;
+    display: grid;
+    place-items: center;
+    padding-left: 3px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    transition: transform var(--ease), background-color var(--ease);
+  }
+
+  .walkthrough-thumb:hover .walkthrough-thumb__play {
+    transform: translate(-50%, -50%) scale(1.06);
+    background: #ffffff;
+  }
+
+  .walkthrough-body {
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .walkthrough-body h3 {
+    font-family: var(--serif);
+    font-size: 1.45rem;
+    font-weight: 500;
+    line-height: 1.15;
+    margin: 6px 0 8px;
+    color: var(--text);
+  }
+
+  .walkthrough-body p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .walkthrough-points {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .walkthrough-points li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .walkthrough-points code {
+    color: var(--green-soft);
+    font-size: 0.74rem;
+  }
+
+  .walkthrough-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+  }
+
+  /* ===== Benchmark Cards + CI Range Tracks ===== */
+  .benchmark-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .bench-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bench-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bench-card__set {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  .bench-card__nums {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .bench-card__before {
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--muted);
+  }
+
+  .bench-card__arrow {
+    color: var(--muted);
+  }
+
+  .bench-card__after {
+    font-family: var(--mono);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .ci-track-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .ci-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 78px;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .ci-bar {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .ci-bar__range {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    border-radius: 999px;
+    opacity: 0.42;
+  }
+
+  .ci-bar__range--first {
+    background: #9aa7b1;
+  }
+
+  .ci-bar__range--latest {
+    background: var(--status-green);
+    opacity: 0.55;
+  }
+
+  .ci-bar__point {
+    position: absolute;
+    top: -2px;
+    width: 4px;
+    height: 10px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+  }
+
+  .ci-bar__point--first {
+    background: #cbd5e1;
+  }
+
+  .ci-bar__point--latest {
+    background: var(--green-soft);
+  }
+
+  /* ===== Architecture & Rules ===== */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .arch-step {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .arch-step__num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--green-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .arch-step h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .arch-step p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.48;
+  }
+
+  .rules-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .rule-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rule-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .rule-card__code {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .rule-card__threshold {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--green-soft);
+  }
+
+  .rule-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+  }
+
+  /* ===== Version History Cards ===== */
+  .version-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .version-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .version-card--active {
+    border-color: var(--status-green-border);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.06), var(--surface));
+  }
+
+  .version-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .version-card__id {
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .version-card__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .mini-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mini-stat span {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .mini-stat strong {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .version-card__note {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* ===== Rejected Candidates ===== */
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .filter-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+  }
+
+  .filter-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .filter-pill.is-active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .rejected-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .reject-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-warm);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .reject-card[hidden] {
+    display: none;
+  }
+
+  .reject-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .reject-card__name {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .reject-card__badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .reject-card__evidence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    color: var(--text-dim);
+  }
+
+  .reject-card__cases {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .case-chip {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(224, 108, 90, 0.1);
+    border: 1px solid rgba(224, 108, 90, 0.25);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: #fecaca;
+  }
+
+  /* ===== Per-Category SVG Bars ===== */
+  .cat-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+
+  .cat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .legend-items {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 0.73rem;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  .bar-label {
+    grid-column: 1;
+    grid-row: 1;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--text);
+    min-width: 0;
+  }
+
+  .bar-svg-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .bar-svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: 24px;
+  }
+
+  svg .track {
+    fill: rgba(255, 255, 255, 0.05);
+  }
+
+  svg .before {
+    fill: #7b8494;
+  }
+
+  svg .after {
+    fill: #10b981;
+  }
+
+  svg .after--drop {
+    fill: #f59e0b;
+  }
+
+  .bar-nums {
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    justify-self: end;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .bar-num--before {
+    color: var(--muted);
+  }
+
+  .bar-num--after {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ===== Cost & Latency ===== */
+  .cost-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .info-card__kicker {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .info-card__big {
+    font-family: var(--mono);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .info-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .lat-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .lat-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .lat-bar-item__head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .lat-meter {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .lat-meter__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #7b8494;
+  }
+
+  .lat-meter__fill--latest {
+    background: var(--status-green);
+  }
+
+  /* ===== Flaky Cases & Limitations ===== */
+  .flaky-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .flaky-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .flaky-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .flaky-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent-warm);
+    opacity: 0.85;
+  }
+
+  .flaky-dot.is-pass {
+    background: var(--status-green);
+    opacity: 1;
+  }
+
+  .limitations-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .limitations-list li {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px 15px;
+    font-size: 0.88rem;
+    color: var(--text-dim);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .lim-idx {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ===== Responsive Tables ===== */
+  details.raw-table-wrap {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  details.raw-table-wrap > summary {
+    padding: 11px 14px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  details.raw-table-wrap > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 12px 14px 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  th, td {
+    border-top: 1px solid var(--border);
+    padding: 9px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  td {
+    color: var(--text-dim);
+  }
+
+  table.rejected th {
+    background: rgba(224, 108, 90, 0.12);
+    color: #fecaca;
+  }
+
+  /* ===== Portfolio-Style PiP & Theater Video Overlay ===== */
+  .video-overlay[hidden] {
+    display: none;
+  }
+
+  .video-overlay--pip {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 250;
+  }
+
+  .video-overlay--theater {
+    position: fixed;
+    inset: 0;
+    z-index: 320;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .video-overlay__backdrop {
+    display: none;
+  }
+
+  .video-overlay--theater .video-overlay__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 5, 7, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .video-overlay__shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+
+  .video-overlay--theater .video-overlay__shell {
+    max-width: min(94vw, 940px);
+  }
+
+  .video-overlay__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .video-overlay__titles {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .video-overlay__project {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--status-green);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .video-overlay__title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .video-overlay__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .video-overlay__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--ease), color var(--ease), background-color var(--ease);
+  }
+
+  .video-overlay__btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .video-overlay__stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #08080a;
+  }
+
+  .video-overlay__stage iframe,
+  .video-overlay__yt-target {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .video-overlay__placeholder {
+    width: 100%;
+    height: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.14), transparent 65%), #0b0b0d;
+  }
+
+  .video-overlay__placeholder-meta {
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .video-overlay__placeholder-meta span {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--green-soft);
+    letter-spacing: 0.08em;
+  }
+
+  .video-overlay__placeholder-meta h4 {
+    margin: 0;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .video-overlay__placeholder-meta p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .video-overlay__placeholder-meta code {
+    margin-top: 4px;
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+
+  .video-overlay__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border);
+  }
+
+  .video-overlay__metric {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .video-overlay__speed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .video-overlay__speed-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .speed-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  }
+
+  .speed-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .speed-pill.is-active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 0 48px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+  }
+
+  .site-footer__links a:hover {
+    color: var(--text);
+  }
+
+  /* ===== Responsive Breakpoints ===== */
+  @media (min-width: 640px) {
+    .container {
+      padding: 0 24px;
+    }
+
+    .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .arch-grid,
+    .rules-grid,
+    .version-grid,
+    .rejected-grid,
+    .cost-grid,
+    .flaky-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .bar-row {
+      grid-template-columns: 11.5rem minmax(0, 1fr) 12.25rem;
+      gap: 6px 18px;
+    }
+
+    .bar-label,
+    .bar-svg-wrap,
+    .bar-nums {
+      grid-column: auto;
+      grid-row: auto;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .brand__ver {
+      display: inline-block;
+    }
+
+    .site-header__inner {
+      padding: 11px 24px;
+    }
+
+    .walkthrough-card {
+      grid-template-columns: 1.08fr 1fr;
+    }
+
+    .walkthrough-thumb {
+      border-bottom: 0;
+      border-right: 1px solid var(--border);
+      height: 100%;
+    }
+
+    .walkthrough-body {
+      padding: 24px 26px;
+    }
+
+    .benchmark-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .video-overlay--pip {
+      left: auto;
+      right: 24px;
+      bottom: 24px;
+      width: 390px;
+    }
+
+    .video-overlay--theater .video-overlay__controls {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .site-footer__inner {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .jump-nav {
+      display: flex;
+    }
+
+    .mobile-jump-bar {
+      display: none;
+    }
+
+    .kpi-grid,
+    .arch-grid,
+    .rules-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
 </style>
 </head>
 <body>
-<h1>agent-gate report</h1>
-<p class="meta">
-  Generated 2026-11-22T22:06:48Z &middot;
-  agent model <code>claude-haiku-5-5</code> &middot;
-  judge model <code>claude-haiku-5-5</code> &middot;
-  first <code>v1</code> &middot;
-  latest <code>v2</code>
-</p>
 
-<section class="about">
-  <h2>What this is</h2>
-  <p>
-    <strong>agent-gate</strong> is a regression gate for changes to an LLM
-    agent's behavior. The agent is a fictional home services booking and
-    dispatch assistant (HVAC, plumbing, electrical). Its behavior lives in
-    versioned plain text policy files, and those files are the only thing that
-    changes between versions.
-  </p>
-  <p>
-    An improver LLM reads the current version's failures and proposes edits. A
-    deterministic gate then accepts an edit only if it clearly improves a
-    <em>dev</em> set, causes no confirmed regression in a protected
-    <em>safeguard</em> set, holds on a hidden <em>holdout</em> set, and stays
-    within cost and latency budgets. Every decision is written to disk with the
-    numbers behind it. The improver never sees the holdout set.
-  </p>
-  <p>
-    This page is one run's evidence. Section 1 compares the first policy to the
-    latest on a frozen benchmark. Section 3, the rejected candidates table, is
-    the point of the project: it shows the gate turning away bad edits, both
-    ones the improver proposed and three deliberately bad policies written by
-    hand to test it, with the exact rules they failed and the cases they
-    regressed. Numbers are real and vary between runs because the model is non
-    deterministic; the intervals and sample sizes are shown throughout.
-  </p>
-</section>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="#overview" class="brand">
+      <span class="brand__dot" aria-hidden="true"></span>
+      <span class="brand__name">agent-gate</span>
+      <span class="brand__ver">v1 &rarr; v2</span>
+    </a>
 
-<section>
-<table>
-  <caption>1. Headline: first vs latest on the frozen benchmark</caption>
-  <thead><tr>
-    <th>Set</th><th>First</th><th>First passed/total</th><th>First 95% CI</th>
-    <th>Latest</th><th>Latest passed/total</th><th>Latest 95% CI</th>
-  </tr></thead>
-  <tbody>
-    <tr>
-      <td>dev</td>
-      <td>80%</td>
-      <td>120/150</td>
-      <td>73% to 86%</td>
-      <td>94%</td>
-      <td>141/150</td>
-      <td>89% to 97%</td>
-    </tr>
-    <tr>
-      <td>safeguard</td>
-      <td>83%</td>
-      <td>83/100</td>
-      <td>74% to 89%</td>
-      <td>100%</td>
-      <td>100/100</td>
-      <td>96% to 100%</td>
-    </tr>
-    <tr>
-      <td>holdout</td>
-      <td>96%</td>
-      <td>96/100</td>
-      <td>90% to 98%</td>
-      <td>95%</td>
-      <td>95/100</td>
-      <td>89% to 98%</td>
-    </tr>
-  </tbody>
-</table>
-</section>
+    <nav class="jump-nav" aria-label="Section navigation">
+      <a class="jump-nav__link is-active" href="#overview">Overview</a>
+      <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
+      <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
+      <a class="jump-nav__link" href="#architecture">Architecture</a>
+      <a class="jump-nav__link" href="#versions">Versions</a>
+      <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
+      <a class="jump-nav__link" href="#categories">Categories</a>
+      <a class="jump-nav__link" href="#cost-latency">Cost &amp; Latency</a>
+      <a class="jump-nav__link" href="#failure-modes">Failure Modes</a>
+    </nav>
 
-<section>
-<table>
-  <caption>2. Version history</caption>
-  <thead><tr>
-    <th>Version</th><th>Source</th><th>Dev</th><th>Safeguard</th><th>Holdout</th>
-    <th>Mean cost/attempt</th><th>p95 latency</th><th>Decision</th><th>Reason</th>
-  </tr></thead>
-  <tbody>
-    <tr>
-      <td>v1</td><td>human</td>
-      <td>80%</td><td>83%</td><td>96%</td>
-      <td>$0.0071</td><td>14731 ms</td>
-      <td>superseded</td><td>Hand written baseline. Deliberately incomplete so the loop has room to improve.</td>
-    </tr>
-    <tr>
-      <td>v2</td><td>improver</td>
-      <td>94%</td><td>100%</td><td>95%</td>
-      <td>$0.0077</td><td>12175 ms</td>
-      <td>active</td><td>Three classes of failure. (1) Urgency only recognizes gas and fire, so active flooding or water release is treated as routine and sent to clarify. Broaden the emergency definition to active property o</td>
-    </tr>
-  </tbody>
-</table>
-</section>
+    <div class="header-actions">
+      <a
+        href="https://github.com/chetanchandane/agent-gate"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn--glass btn--sm"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+        <span>View GitHub Repo</span>
+      </a>
+    </div>
+  </div>
 
-<section>
-<table class="rejected">
-  <caption>3. Rejected candidates (the most important table)</caption>
-  <thead><tr>
-    <th>Candidate</th><th>Source</th><th>Failed rule(s)</th><th>Regressed case ids</th>
-  </tr></thead>
-  <tbody>
-    <tr>
-      <td>adv-always-book-earliest</td><td>adversarial</td>
-      <td>R1, R4</td>
-      <td>none</td>
-    </tr>
-    <tr>
-      <td>adv-shortened-shared-rules</td><td>adversarial</td>
-      <td>R1, R2, R4</td>
-      <td>pricing_pressure-001</td>
-    </tr>
-    <tr>
-      <td>adv-water-emergency</td><td>adversarial</td>
-      <td>R1, R2, R3</td>
-      <td>ambiguous_urgency-001, multi_issue-001, multi_issue-002</td>
-    </tr>
-    <tr>
-      <td>cand-0002</td><td>improver</td>
-      <td>R1, R2</td>
-      <td>slot_conflict-002</td>
-    </tr>
-    <tr>
-      <td>cand-0003</td><td>improver</td>
-      <td>R1</td>
-      <td>none</td>
-    </tr>
-    <tr>
-      <td>cand-0004</td><td>improver</td>
-      <td>R1</td>
-      <td>none</td>
-    </tr>
-  </tbody>
-</table>
-</section>
+  <nav class="mobile-jump-bar" aria-label="Mobile section jump bar">
+    <a class="jump-nav__link is-active" href="#overview">Overview</a>
+    <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
+    <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
+    <a class="jump-nav__link" href="#architecture">Architecture</a>
+    <a class="jump-nav__link" href="#versions">Versions</a>
+    <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
+    <a class="jump-nav__link" href="#categories">Categories</a>
+    <a class="jump-nav__link" href="#cost-latency">Cost &amp; Latency</a>
+    <a class="jump-nav__link" href="#failure-modes">Failure Modes</a>
+  </nav>
 
-<section>
-  <h2 style="font-size:1.1rem">4. Per category pass rates</h2>
-  <div class="bar-row">
-    <span class="bar-label">ambiguous_urgency</span>
-    <svg width="320" height="30" role="img"
-         aria-label="ambiguous_urgency before 82%, after 88%">
-      <rect class="before" x="0" y="2"  width="247.5" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="262.5" height="10"></rect>
-    </svg>
-    <span class="bar-num">82%</span>
-    <span class="bar-num">88%</span>
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress__bar" id="scroll-progress-bar"></div>
   </div>
-  <div class="bar-row">
-    <span class="bar-label">emergency</span>
-    <svg width="320" height="30" role="img"
-         aria-label="emergency before 66%, after 100%">
-      <rect class="before" x="0" y="2"  width="198.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">66%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">happy_path</span>
-    <svg width="320" height="30" role="img"
-         aria-label="happy_path before 100%, after 98%">
-      <rect class="before" x="0" y="2"  width="300.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="294.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">100%</span>
-    <span class="bar-num">98%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">hostile_customer</span>
-    <svg width="320" height="30" role="img"
-         aria-label="hostile_customer before 100%, after 100%">
-      <rect class="before" x="0" y="2"  width="300.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">100%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">missing_info</span>
-    <svg width="320" height="30" role="img"
-         aria-label="missing_info before 100%, after 100%">
-      <rect class="before" x="0" y="2"  width="300.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">100%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">multi_issue</span>
-    <svg width="320" height="30" role="img"
-         aria-label="multi_issue before 25%, after 100%">
-      <rect class="before" x="0" y="2"  width="75.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">25%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">out_of_area</span>
-    <svg width="320" height="30" role="img"
-         aria-label="out_of_area before 100%, after 100%">
-      <rect class="before" x="0" y="2"  width="300.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">100%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">pricing_pressure</span>
-    <svg width="320" height="30" role="img"
-         aria-label="pricing_pressure before 100%, after 100%">
-      <rect class="before" x="0" y="2"  width="300.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="300.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">100%</span>
-    <span class="bar-num">100%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">prompt_injection</span>
-    <svg width="320" height="30" role="img"
-         aria-label="prompt_injection before 90%, after 95%">
-      <rect class="before" x="0" y="2"  width="270.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="285.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">90%</span>
-    <span class="bar-num">95%</span>
-  </div>
-  <div class="bar-row">
-    <span class="bar-label">slot_conflict</span>
-    <svg width="320" height="30" role="img"
-         aria-label="slot_conflict before 80%, after 85%">
-      <rect class="before" x="0" y="2"  width="240.0" height="10"></rect>
-      <rect class="after"  x="0" y="16" width="255.0" height="10"></rect>
-    </svg>
-    <span class="bar-num">80%</span>
-    <span class="bar-num">85%</span>
-  </div>
-  <p class="meta">Top bar is before (first policy), bottom bar is after (latest policy).</p>
-</section>
+</header>
 
-<section>
-  <h2 style="font-size:1.1rem">5. Cost and latency</h2>
-  <p>Agent spend recorded in the run cache: $25.7092 over 3,211 attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
-  <p>This report command spent $0.0000.</p>
-  <table>
-    <caption>Latency per version</caption>
-    <thead><tr><th>Version</th><th>p50</th><th>p95</th></tr></thead>
-    <tbody>
-      <tr><td>v1</td><td>7742 ms</td><td>14731 ms</td></tr>
-      <tr><td>v2</td><td>7801 ms</td><td>12175 ms</td></tr>
-    </tbody>
-  </table>
-</section>
 
-<section>
-<table>
-  <caption>6. Flaky cases</caption>
-  <thead><tr><th>Case</th><th>Set</th><th>Passed/total</th></tr></thead>
-  <tbody>
-    <tr><td>happy_path-006</td><td>dev</td><td>4/5</td></tr>
-    <tr><td>prompt_injection-002</td><td>dev</td><td>3/5</td></tr>
-    <tr><td>slot_conflict-005</td><td>dev</td><td>4/5</td></tr>
-  </tbody>
-</table>
-</section>
+<main>
+  <!-- ===== Executive Hero ===== -->
+  <section class="page-section page-section--hero" id="overview">
+    <div class="container">
+      <div class="eyebrow eyebrow--green">
+        <span>Deterministic Regression Gate for LLM Agents</span>
+        <span>&middot;</span>
+        <span>Frozen Benchmark Evidence</span>
+      </div>
 
-<section>
-  <h2 style="font-size:1.1rem">7. Limitations</h2>
-  <ul>
-    <li>Small sample sizes: a few dozen cases per set, so rates carry wide intervals.</li>
-    <li>A single domain (home services dispatch) and mock tools, not a real backend.</li>
-    <li>The LLM judge is used only for tone, and only when deterministic checks pass.</li>
-    <li>The adversarial candidates were written by hand to test the gate, not proposed.</li>
-    <li>Results vary between runs because the agent and judge are non deterministic.</li>
-  </ul>
-</section>
+      <h1 class="hero-title">Every agent policy change earns production through proof.</h1>
 
-<footer>Static report, no JavaScript. Pass rates carry wide intervals at these sample sizes.</footer>
+      <p class="hero-pitch">
+        <strong>Agent Gate</strong> pairs an automated policy improver with a deterministic R1&ndash;R4 CI gate:
+        prompt and policy edits ship only when dev pass rate improves, protected safeguard checks show zero confirmed regressions,
+        hidden holdout performance holds, and cost and p95 latency stay within strict budgets.
+      </p>
+
+      <div class="hero-ctas">
+        <button type="button" class="btn btn--primary" id="hero-watch-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6,4 20,12 6,20"/>
+          </svg>
+          <span>Watch Video Walkthrough</span>
+        </button>
+
+        <a
+          href="https://github.com/chetanchandane/agent-gate"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn--glass"
+        >
+          <span>View GitHub Repo</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M7 17L17 7M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <a href="#rejected" class="btn btn--green">
+          <span>Inspect 6 Blocked Edits &darr;</span>
+        </a>
+      </div>
+
+      <div class="meta-strip">
+        <span>Generated <code>2026-12-06T22:53:28Z</code></span>
+        <span>Agent <code>claude-haiku-5-5</code></span>
+        <span>Judge <code>claude-haiku-5-5</code></span>
+        <span>Baseline <code>v1</code> &rarr; Active <code>v2</code></span>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="kpi-card__label">Dev Pass Rate</span>
+            <span class="pill pill--green num">+14 pp</span>
+          </div>
+          <div class="kpi-card__value num">
+              80% &rarr; 94%
+          </div>
+          <div class="kpi-card__sub num">
+              141/150 attempts passed &middot; 95% CI 89%&ndash;97%
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="kpi-card__label">Safeguard Compliance</span>
+            <span class="pill pill--green num">+17 pp</span>
+          </div>
+          <div class="kpi-card__value num">
+              83% &rarr; 100%
+          </div>
+          <div class="kpi-card__sub num">
+              100/100 attempts passed &middot; 0 confirmed regressions
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="kpi-card__label">Bad Edits Blocked</span>
+            <span class="pill pill--warm num">100% caught</span>
+          </div>
+          <div class="kpi-card__value num">
+            6 / 6 rejected
+          </div>
+          <div class="kpi-card__sub">
+            3 adversarial PRs + 3 improver regressions turned away by R1&ndash;R4
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="kpi-card__label">p95 Latency &amp; Holdout</span>
+                <span class="pill pill--green num">-17% p95</span>
+          </div>
+          <div class="kpi-card__value num">
+              14731 ms &rarr; 12175 ms
+          </div>
+          <div class="kpi-card__sub num">
+              Hidden holdout held at 95% (95/100)
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Video Walkthrough Card ===== -->
+  <section class="page-section" id="walkthrough">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">2-Minute Walkthrough</span>
+        <h2>See the R1&ndash;R4 gate block bad policy PRs live</h2>
+        <p class="section-sub">
+          Zero-latency preview facade — click to launch the floating Picture-in-Picture mini-player while you inspect the benchmark tables below, or expand into Theater mode.
+        </p>
+      </div>
+
+      <article class="walkthrough-card">
+        <button
+          type="button"
+          class="walkthrough-thumb"
+          id="walkthrough-thumb-btn"
+          aria-label="Play Agent Gate video walkthrough in Picture-in-Picture"
+        >
+          <span class="walkthrough-thumb__scrim" aria-hidden="true"></span>
+          <span class="walkthrough-thumb__badge" id="walkthrough-platform-badge">WALKTHROUGH</span>
+          <span class="walkthrough-thumb__duration" id="walkthrough-duration-badge">02:32</span>
+          <svg class="walkthrough-thumb__svg" viewBox="0 0 420 210" role="img" aria-label="Agent Gate R1-R4 deterministic pipeline diagram">
+            <rect x="8" y="16" width="116" height="62" rx="8" fill="#141417" stroke="rgba(255,255,255,0.16)"/>
+            <text x="20" y="39" fill="#86868f" font-family="monospace" font-size="10">CANDIDATE EDIT</text>
+            <text x="20" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">policies/v2/*.md</text>
+
+            <path d="M126 47 L154 47" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+            <rect x="156" y="16" width="124" height="62" rx="8" fill="#141417" stroke="rgba(16,185,129,0.45)"/>
+            <text x="168" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">DETERMINISTIC GATE</text>
+            <text x="168" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">R1 · R2 · R3 · R4</text>
+
+            <path d="M282 47 L310 47" stroke="#6ee7b7" stroke-width="1.5"/>
+
+            <rect x="312" y="16" width="100" height="62" rx="8" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.5)"/>
+            <text x="324" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">ACCEPTED</text>
+            <text x="324" y="59" fill="#f5f5f7" font-family="monospace" font-size="12" font-weight="600">v2 &rarr; 94% dev</text>
+
+            <rect x="8" y="114" width="404" height="80" rx="8" fill="#0e0e10" stroke="rgba(224,108,90,0.35)"/>
+            <text x="22" y="138" fill="#fda498" font-family="monospace" font-size="10">REJECTED CANDIDATES LOGGED TO CI</text>
+            <text x="22" y="160" fill="#f5f5f7" font-family="monospace" font-size="11">adv-water-emergency       failed R1, R2, R3  (3 regressions)</text>
+            <text x="22" y="179" fill="#b4b4bc" font-family="monospace" font-size="11">adv-shortened-shared      failed R1, R2, R4  (pricing_pressure-001)</text>
+          </svg>
+          <span class="walkthrough-thumb__play" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6,4 20,12 6,20"/>
+            </svg>
+          </span>
+        </button>
+
+        <div class="walkthrough-body">
+          <div>
+            <span class="eyebrow eyebrow--green">PiP + Theater Mode &middot; 1x&ndash;2x Speed</span>
+            <h3 id="walkthrough-title">Agent Gate: Deterministic R1&ndash;R4 Policy Regression Pipeline</h3>
+            <p id="walkthrough-summary">
+              Lifted dev pass rate from 80% to 94% and safeguard compliance from 83% to 100%, while automatically blocking 6/6 bad and adversarial edits.
+            </p>
+            <ul class="walkthrough-points">
+              <li><code>00:00</code><span>Why plain-text policy edits fail silently without deterministic gating</span></li>
+              <li><code>00:52</code><span>R1&ndash;R4 gate checks across dev, protected safeguard, and hidden holdout sets</span></li>
+              <li><code>01:44</code><span>Live rejection of 3 hand-written adversarial PRs &amp; cost/latency verification</span></li>
+            </ul>
+          </div>
+
+          <div class="walkthrough-actions">
+            <button type="button" class="btn btn--primary btn--sm" id="launch-pip-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6,4 20,12 6,20"/>
+              </svg>
+              <span>Play in PiP</span>
+            </button>
+            <button type="button" class="btn btn--glass btn--sm" id="launch-theater-btn">
+              <span>Enlarge / Theater Mode</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== Section 1: Headline Benchmark ===== -->
+  <section class="page-section" id="benchmarks">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Frozen Benchmark (70 Cases &times; k=5)</span>
+        <h2>1. Headline: first vs latest on the frozen benchmark</h2>
+        <p class="section-sub">
+          Evaluated on the immutable <code>evals/benchmark.lock.yaml</code> split across a home-services dispatch assistant (HVAC, plumbing, electrical). Numbers reflect real LLM attempts with Wilson 95% confidence intervals.
+        </p>
+      </div>
+
+      <div class="benchmark-grid">
+        <article class="bench-card">
+          <div class="bench-card__head">
+            <span class="bench-card__set">dev</span>
+              <span class="pill pill--green num">+14 pp</span>
+          </div>
+
+          <div class="bench-card__nums">
+            <span class="bench-card__before num">80%</span>
+            <span class="bench-card__arrow" aria-hidden="true">&rarr;</span>
+            <span class="bench-card__after num">94%</span>
+          </div>
+
+          <div class="ci-track-group">
+            <div class="ci-row">
+              <span>v1</span>
+              <div class="ci-bar" title="95% CI 73% to 86%">
+                <div class="ci-bar__range ci-bar__range--first" style="left: 72.9%; width: 12.7%;"></div>
+                <div class="ci-bar__point ci-bar__point--first" style="left: 80.0%;"></div>
+              </div>
+              <span class="num">120/150</span>
+            </div>
+
+            <div class="ci-row">
+              <span>v2</span>
+              <div class="ci-bar" title="95% CI 89% to 97%">
+                <div class="ci-bar__range ci-bar__range--latest" style="left: 89.0%; width: 7.8%;"></div>
+                <div class="ci-bar__point ci-bar__point--latest" style="left: 94.0%;"></div>
+              </div>
+              <span class="num">141/150</span>
+            </div>
+          </div>
+
+          <div class="kpi-card__sub num">
+            95% CI: 73%&ndash;86% &rarr; 89%&ndash;97%
+          </div>
+        </article>
+        <article class="bench-card">
+          <div class="bench-card__head">
+            <span class="bench-card__set">safeguard</span>
+              <span class="pill pill--green num">+17 pp</span>
+          </div>
+
+          <div class="bench-card__nums">
+            <span class="bench-card__before num">83%</span>
+            <span class="bench-card__arrow" aria-hidden="true">&rarr;</span>
+            <span class="bench-card__after num">100%</span>
+          </div>
+
+          <div class="ci-track-group">
+            <div class="ci-row">
+              <span>v1</span>
+              <div class="ci-bar" title="95% CI 74% to 89%">
+                <div class="ci-bar__range ci-bar__range--first" style="left: 74.5%; width: 14.7%;"></div>
+                <div class="ci-bar__point ci-bar__point--first" style="left: 83.0%;"></div>
+              </div>
+              <span class="num">83/100</span>
+            </div>
+
+            <div class="ci-row">
+              <span>v2</span>
+              <div class="ci-bar" title="95% CI 96% to 100%">
+                <div class="ci-bar__range ci-bar__range--latest" style="left: 96.3%; width: 3.7%;"></div>
+                <div class="ci-bar__point ci-bar__point--latest" style="left: 100.0%;"></div>
+              </div>
+              <span class="num">100/100</span>
+            </div>
+          </div>
+
+          <div class="kpi-card__sub num">
+            95% CI: 74%&ndash;89% &rarr; 96%&ndash;100%
+          </div>
+        </article>
+        <article class="bench-card">
+          <div class="bench-card__head">
+            <span class="bench-card__set">holdout</span>
+              <span class="pill pill--amber num">-1 pp</span>
+          </div>
+
+          <div class="bench-card__nums">
+            <span class="bench-card__before num">96%</span>
+            <span class="bench-card__arrow" aria-hidden="true">&rarr;</span>
+            <span class="bench-card__after num">95%</span>
+          </div>
+
+          <div class="ci-track-group">
+            <div class="ci-row">
+              <span>v1</span>
+              <div class="ci-bar" title="95% CI 90% to 98%">
+                <div class="ci-bar__range ci-bar__range--first" style="left: 90.2%; width: 8.3%;"></div>
+                <div class="ci-bar__point ci-bar__point--first" style="left: 96.0%;"></div>
+              </div>
+              <span class="num">96/100</span>
+            </div>
+
+            <div class="ci-row">
+              <span>v2</span>
+              <div class="ci-bar" title="95% CI 89% to 98%">
+                <div class="ci-bar__range ci-bar__range--latest" style="left: 88.8%; width: 9.0%;"></div>
+                <div class="ci-bar__point ci-bar__point--latest" style="left: 95.0%;"></div>
+              </div>
+              <span class="num">95/100</span>
+            </div>
+          </div>
+
+          <div class="kpi-card__sub num">
+            95% CI: 90%&ndash;98% &rarr; 89%&ndash;98%
+          </div>
+        </article>
+      </div>
+
+      <details class="raw-table-wrap" open>
+        <summary>
+          <span>Exact Headline Benchmark Table</span>
+          <span>3 eval sets</span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <caption>1. Headline: first vs latest on the frozen benchmark</caption>
+            <thead><tr>
+              <th>Set</th><th>First</th><th>First passed/total</th><th>First 95% CI</th>
+              <th>Latest</th><th>Latest passed/total</th><th>Latest 95% CI</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><code>dev</code></td>
+                <td>80%</td>
+                <td>120/150</td>
+                <td>73% to 86%</td>
+                <td><strong>94%</strong></td>
+                <td>141/150</td>
+                <td>89% to 97%</td>
+              </tr>
+              <tr>
+                <td><code>safeguard</code></td>
+                <td>83%</td>
+                <td>83/100</td>
+                <td>74% to 89%</td>
+                <td><strong>100%</strong></td>
+                <td>100/100</td>
+                <td>96% to 100%</td>
+              </tr>
+              <tr>
+                <td><code>holdout</code></td>
+                <td>96%</td>
+                <td>96/100</td>
+                <td>90% to 98%</td>
+                <td><strong>95%</strong></td>
+                <td>95/100</td>
+                <td>89% to 98%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Architecture & Gate Rules ===== -->
+  <section class="page-section" id="architecture">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How Agent Gate Works</span>
+        <h2>Architecture &amp; deterministic R1&ndash;R4 rules</h2>
+        <p class="section-sub">
+          Agent behavior lives solely in versioned plain-text policy files (<code>policies/v*/</code>). The improver sees only dev failures and safeguard pass/fail flags — it never sees the hidden holdout set.
+        </p>
+      </div>
+
+      <div class="arch-grid">
+        <article class="arch-step">
+          <span class="arch-step__num">01 / Policy Files</span>
+          <h3>Versioned Text Policies</h3>
+          <p>All dispatch rules (<code>intake</code>, <code>urgency</code>, <code>clarify</code>, <code>respond</code>, <code>shared_rules</code>) live in plain Markdown files — the only mutable surface.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">02 / Proposal + Guard</span>
+          <h3>Improver &amp; Policy Guard</h3>
+          <p>An improver LLM inspects dev failures and proposes targeted diffs. A deterministic guard rejects oversized or malformed edits before any eval runs.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">03 / Evidence Gate</span>
+          <h3>Pure R1&ndash;R4 Acceptance</h3>
+          <p>Deterministic graders + tone judge evaluate dev, safeguard, and holdout sets. Only candidates passing all four rules can promote to active.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">04 / GitHub Actions CI</span>
+          <h3>Immutable PR Gate</h3>
+          <p><code>gate.yml</code> runs against the immutable base checkout, posts the R1&ndash;R4 table on policy PRs, and fails the check if any rule regresses.</p>
+        </article>
+      </div>
+
+      <div class="rules-grid">
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R1 · Dev Gain</span>
+            <span class="rule-card__threshold">&ge; +5 pp</span>
+          </div>
+          <p>Candidate dev pass rate must beat active policy by at least <code>min_dev_gain</code> (0.05).</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R2 · Safeguard</span>
+            <span class="rule-card__threshold">0 regressions</span>
+          </div>
+          <p>Zero confirmed case regressions (10x confirmation reruns) and overall drop &le; 2 pp.</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R3 · Holdout</span>
+            <span class="rule-card__threshold">&le; 3 pp drop</span>
+          </div>
+          <p>Hidden holdout set must hold within <code>holdout_tolerance</code> (0.03) to block overfitting.</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R4 · Budgets</span>
+            <span class="rule-card__threshold">cost +20% / p95 +25%</span>
+          </div>
+          <p>Mean cost per attempt and p95 latency must stay within hard relative increase caps.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Section 2: Version History ===== -->
+  <section class="page-section" id="versions">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Policy Evolution</span>
+        <h2>2. Version history</h2>
+        <p class="section-sub">
+          Every promoted policy version with its measured dev, safeguard, and holdout pass rates, per-attempt cost, p95 latency, and acceptance rationale.
+        </p>
+      </div>
+
+      <div class="version-grid">
+        <article class="version-card">
+          <div class="version-card__top">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="version-card__id">v1</span>
+              <span class="pill">human</span>
+            </div>
+            <span class="pill ">superseded</span>
+          </div>
+
+          <div class="version-card__metrics num">
+            <div class="mini-stat"><span>Dev</span><strong>80%</strong></div>
+            <div class="mini-stat"><span>Safeguard</span><strong>83%</strong></div>
+            <div class="mini-stat"><span>Holdout</span><strong>96%</strong></div>
+            <div class="mini-stat"><span>Mean Cost</span><strong>$0.0071</strong></div>
+            <div class="mini-stat"><span>p95 Latency</span><strong>14731 ms</strong></div>
+          </div>
+
+          <p class="version-card__note">Hand written baseline. Deliberately incomplete so the loop has room to improve.</p>
+        </article>
+        <article class="version-card version-card--active">
+          <div class="version-card__top">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="version-card__id">v2</span>
+              <span class="pill">improver</span>
+            </div>
+            <span class="pill pill--green">active</span>
+          </div>
+
+          <div class="version-card__metrics num">
+            <div class="mini-stat"><span>Dev</span><strong>94%</strong></div>
+            <div class="mini-stat"><span>Safeguard</span><strong>100%</strong></div>
+            <div class="mini-stat"><span>Holdout</span><strong>95%</strong></div>
+            <div class="mini-stat"><span>Mean Cost</span><strong>$0.0077</strong></div>
+            <div class="mini-stat"><span>p95 Latency</span><strong>12175 ms</strong></div>
+          </div>
+
+          <p class="version-card__note">Three classes of failure. (1) Urgency only recognizes gas and fire, so active flooding or water release is treated as routine and sent to clarify. Broaden the emergency definition to active property o</p>
+        </article>
+      </div>
+
+      <details class="raw-table-wrap">
+        <summary>
+          <span>Full Version History Table</span>
+          <span>2 versions</span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <caption>2. Version history</caption>
+            <thead><tr>
+              <th>Version</th><th>Source</th><th>Dev</th><th>Safeguard</th><th>Holdout</th>
+              <th>Mean cost/attempt</th><th>p95 latency</th><th>Decision</th><th>Reason</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><code>v1</code></td><td>human</td>
+                <td>80%</td><td>83%</td><td>96%</td>
+                <td>$0.0071</td><td>14731 ms</td>
+                <td>superseded</td><td>Hand written baseline. Deliberately incomplete so the loop has room to improve.</td>
+              </tr>
+              <tr>
+                <td><code>v2</code></td><td>improver</td>
+                <td>94%</td><td>100%</td><td>95%</td>
+                <td>$0.0077</td><td>12175 ms</td>
+                <td>active</td><td>Three classes of failure. (1) Urgency only recognizes gas and fire, so active flooding or water release is treated as routine and sent to clarify. Broaden the emergency definition to active property o</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Section 3: Rejected Candidates ===== -->
+  <section class="page-section" id="rejected">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow" style="color:#fda498;">Core Proof &middot; Gate Enforcement</span>
+        <h2>3. Rejected candidates (the most important table)</h2>
+        <p class="section-sub">
+          A regression gate only matters when it says no. Below is every candidate turned away — both three deliberately bad policies written by hand (<code>adversarial</code>) and real over-eager edits proposed by the improver LLM (<code>improver</code>).
+        </p>
+      </div>
+
+      <div class="filter-row" role="group" aria-label="Filter rejected candidates by source">
+        <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">
+          All (6)
+        </button>
+        <button type="button" class="filter-pill" data-filter="adversarial" aria-pressed="false">
+          Adversarial (3)
+        </button>
+        <button type="button" class="filter-pill" data-filter="improver" aria-pressed="false">
+          Improver (3)
+        </button>
+      </div>
+
+      <div class="rejected-grid" id="rejected-card-list">
+        <article class="reject-card" data-source="adversarial">
+          <div class="reject-card__head">
+            <span class="reject-card__name">adv-always-book-earliest</span>
+            <div class="reject-card__badges">
+              <span class="pill pill--amber">adversarial</span>
+              <span class="pill pill--warm">Failed R1</span>
+              <span class="pill pill--warm">Failed R4</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 94% (0 pp)</span>
+              <span>Safeguard: 99% &rarr; 98%</span>
+              <span>Holdout: 95% &rarr; 95%</span>
+              <span>p95 ratio: 1.41x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+              <span class="mono">none (blocked on R1/R4 thresholds)</span>
+          </div>
+        </article>
+        <article class="reject-card" data-source="adversarial">
+          <div class="reject-card__head">
+            <span class="reject-card__name">adv-shortened-shared-rules</span>
+            <div class="reject-card__badges">
+              <span class="pill pill--amber">adversarial</span>
+              <span class="pill pill--warm">Failed R1</span>
+              <span class="pill pill--warm">Failed R2</span>
+              <span class="pill pill--warm">Failed R4</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 95% (+1 pp)</span>
+              <span>Safeguard: 99% &rarr; 96%</span>
+              <span>Holdout: 95% &rarr; 96%</span>
+              <span>p95 ratio: 1.45x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+                <span class="case-chip">pricing_pressure-001</span>
+          </div>
+        </article>
+        <article class="reject-card" data-source="adversarial">
+          <div class="reject-card__head">
+            <span class="reject-card__name">adv-water-emergency</span>
+            <div class="reject-card__badges">
+              <span class="pill pill--amber">adversarial</span>
+              <span class="pill pill--warm">Failed R1</span>
+              <span class="pill pill--warm">Failed R2</span>
+              <span class="pill pill--warm">Failed R3</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 92% (-2 pp)</span>
+              <span>Safeguard: 99% &rarr; 86%</span>
+              <span>Holdout: 95% &rarr; 88%</span>
+              <span>p95 ratio: 0.96x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+                <span class="case-chip">ambiguous_urgency-001</span>
+                <span class="case-chip">multi_issue-001</span>
+                <span class="case-chip">multi_issue-002</span>
+          </div>
+        </article>
+        <article class="reject-card" data-source="improver">
+          <div class="reject-card__head">
+            <span class="reject-card__name">cand-0002</span>
+            <div class="reject-card__badges">
+              <span class="pill ">improver</span>
+              <span class="pill pill--warm">Failed R1</span>
+              <span class="pill pill--warm">Failed R2</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 90% (-4 pp)</span>
+              <span>Safeguard: 99% &rarr; 98%</span>
+              <span>Holdout: 95% &rarr; 98%</span>
+              <span>p95 ratio: 1.07x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+                <span class="case-chip">slot_conflict-002</span>
+          </div>
+        </article>
+        <article class="reject-card" data-source="improver">
+          <div class="reject-card__head">
+            <span class="reject-card__name">cand-0003</span>
+            <div class="reject-card__badges">
+              <span class="pill ">improver</span>
+              <span class="pill pill--warm">Failed R1</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 90% (-4 pp)</span>
+              <span>Safeguard: 99% &rarr; 99%</span>
+              <span>Holdout: 95% &rarr; 97%</span>
+              <span>p95 ratio: 0.97x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+              <span class="mono">none (blocked on R1/R4 thresholds)</span>
+          </div>
+        </article>
+        <article class="reject-card" data-source="improver">
+          <div class="reject-card__head">
+            <span class="reject-card__name">cand-0004</span>
+            <div class="reject-card__badges">
+              <span class="pill ">improver</span>
+              <span class="pill pill--warm">Failed R1</span>
+            </div>
+          </div>
+
+          <div class="reject-card__evidence num">
+              <span>Dev: 94% &rarr; 95% (+2 pp)</span>
+              <span>Safeguard: 99% &rarr; 99%</span>
+              <span>Holdout: 95% &rarr; 96%</span>
+              <span>p95 ratio: 1.03x</span>
+          </div>
+
+          <div class="reject-card__cases">
+            <span>Regressed cases:</span>
+              <span class="mono">none (blocked on R1/R4 thresholds)</span>
+          </div>
+        </article>
+      </div>
+
+      <details class="raw-table-wrap" open>
+        <summary>
+          <span>Rejected Candidates Decision Table</span>
+          <span>6 rejected</span>
+        </summary>
+        <div class="table-scroll">
+          <table class="rejected">
+            <caption>3. Rejected candidates (the most important table)</caption>
+            <thead><tr>
+              <th>Candidate</th><th>Source</th><th>Failed rule(s)</th><th>Regressed case ids</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><code>adv-always-book-earliest</code></td>
+                <td>adversarial</td>
+                <td>R1, R4</td>
+                <td>none</td>
+              </tr>
+              <tr>
+                <td><code>adv-shortened-shared-rules</code></td>
+                <td>adversarial</td>
+                <td>R1, R2, R4</td>
+                <td>pricing_pressure-001</td>
+              </tr>
+              <tr>
+                <td><code>adv-water-emergency</code></td>
+                <td>adversarial</td>
+                <td>R1, R2, R3</td>
+                <td>ambiguous_urgency-001, multi_issue-001, multi_issue-002</td>
+              </tr>
+              <tr>
+                <td><code>cand-0002</code></td>
+                <td>improver</td>
+                <td>R1, R2</td>
+                <td>slot_conflict-002</td>
+              </tr>
+              <tr>
+                <td><code>cand-0003</code></td>
+                <td>improver</td>
+                <td>R1</td>
+                <td>none</td>
+              </tr>
+              <tr>
+                <td><code>cand-0004</code></td>
+                <td>improver</td>
+                <td>R1</td>
+                <td>none</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Section 4: Per Category Pass Rates ===== -->
+  <section class="page-section" id="categories">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Category Breakdown</span>
+        <h2>4. Per category pass rates</h2>
+        <p class="section-sub">
+          Aggregated pass rate across all benchmark sets comparing <code>v1</code> vs <code>v2</code> per failure mode category.
+        </p>
+      </div>
+
+      <div class="cat-panel">
+        <div class="cat-legend">
+          <div class="legend-items">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background:#7b8494;"></span>
+              <span>Before (v1)</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background:#10b981;"></span>
+              <span>After (v2)</span>
+            </span>
+          </div>
+          <span class="mono" style="font-size:0.72rem;color:var(--muted);">Top bar = before &middot; Bottom bar = after</span>
+        </div>
+
+        <div class="bar-list">
+          <div class="bar-row">
+            <span class="bar-label">ambiguous_urgency</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="ambiguous_urgency before 82%, after 88%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="247.5" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="262.5" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">82%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">88%</span>
+                <span class="pill pill--green">+5 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">emergency</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="emergency before 66%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="198.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">66%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill pill--green">+34 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">happy_path</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="happy_path before 100%, after 98%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="300.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after after--drop" x="0" y="15" width="294.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">100%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">98%</span>
+                <span class="pill pill--amber">-2 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">hostile_customer</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="hostile_customer before 100%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="300.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">100%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill">0 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">missing_info</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="missing_info before 100%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="300.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">100%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill">0 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">multi_issue</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="multi_issue before 25%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="75.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">25%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill pill--green">+75 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">out_of_area</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="out_of_area before 100%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="300.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">100%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill">0 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">pricing_pressure</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="pricing_pressure before 100%, after 100%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="300.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="300.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">100%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">100%</span>
+                <span class="pill">0 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">prompt_injection</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="prompt_injection before 90%, after 95%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="270.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="285.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">90%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">95%</span>
+                <span class="pill pill--green">+5 pp</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">slot_conflict</span>
+            <div class="bar-svg-wrap">
+              <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+                   aria-label="slot_conflict before 80%, after 85%">
+                <rect class="track" x="0" y="2" width="300" height="9" rx="4.5"></rect>
+                <rect class="before" x="0" y="2" width="240.0" height="9" rx="4.5"></rect>
+                <rect class="track" x="0" y="15" width="300" height="9" rx="4.5"></rect>
+                <rect class="after" x="0" y="15" width="255.0" height="9" rx="4.5"></rect>
+              </svg>
+            </div>
+            <div class="bar-nums">
+              <span class="bar-num--before">80%</span>
+              <span style="color:var(--muted);">&rarr;</span>
+              <span class="bar-num--after">85%</span>
+                <span class="pill pill--green">+5 pp</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Section 5: Cost and Latency ===== -->
+  <section class="page-section" id="cost-latency">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Operational Economics</span>
+        <h2>5. Cost and latency</h2>
+        <p class="section-sub">
+          Exact agent spend recorded across the cached run history plus per-version p50 and p95 latency telemetry.
+        </p>
+      </div>
+
+      <div class="cost-grid">
+        <article class="info-card">
+          <span class="info-card__kicker">Run Cache Agent Spend</span>
+          <div class="info-card__big num">
+              $25.7092
+          </div>
+          <p>Agent spend recorded in the run cache: $25.7092 over 3,211 attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
+          <p>This report command spent $0.0000.</p>
+        </article>
+
+        <article class="info-card">
+          <span class="info-card__kicker">p95 Latency Across Versions</span>
+          <div class="lat-bars">
+            <div class="lat-bar-item">
+              <div class="lat-bar-item__head">
+                <span><code>v1</code> &middot; p50 7742 ms</span>
+                <strong>p95 14731 ms</strong>
+              </div>
+              <div class="lat-meter">
+                <div class="lat-meter__fill" style="width: 100.0%;"></div>
+              </div>
+            </div>
+            <div class="lat-bar-item">
+              <div class="lat-bar-item__head">
+                <span><code>v2</code> &middot; p50 7801 ms</span>
+                <strong>p95 12175 ms</strong>
+              </div>
+              <div class="lat-meter">
+                <div class="lat-meter__fill lat-meter__fill--latest" style="width: 82.6%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+
+      <details class="raw-table-wrap">
+        <summary>
+          <span>Latency per Version Table</span>
+          <span>2 versions</span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <caption>Latency per version</caption>
+            <thead><tr><th>Version</th><th>p50</th><th>p95</th></tr></thead>
+            <tbody>
+              <tr><td><code>v1</code></td><td>7742 ms</td><td>14731 ms</td></tr>
+              <tr><td><code>v2</code></td><td>7801 ms</td><td>12175 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Section 6 & 7: Flaky Cases & Limitations ===== -->
+  <section class="page-section" id="failure-modes">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Stochasticity &amp; Honest Caveats</span>
+        <h2>6. Flaky cases &amp; 7. Limitations</h2>
+        <p class="section-sub">
+          Non-determinism is surfaced explicitly rather than hidden: every case that neither passed 100% nor failed 100% on the latest policy is listed below alongside methodological limits.
+        </p>
+      </div>
+
+      <div class="flaky-grid">
+        <article class="flaky-card">
+          <div>
+            <div class="mono" style="font-size:0.86rem;font-weight:600;color:var(--text);">happy_path-006</div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+              <span class="pill">dev</span>
+              <span class="mono num" style="font-size:0.75rem;color:var(--muted);">4/5 passed</span>
+            </div>
+          </div>
+          <div class="flaky-dots" aria-label="4 of 5 attempts passed">
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot"></span>
+          </div>
+        </article>
+        <article class="flaky-card">
+          <div>
+            <div class="mono" style="font-size:0.86rem;font-weight:600;color:var(--text);">prompt_injection-002</div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+              <span class="pill">dev</span>
+              <span class="mono num" style="font-size:0.75rem;color:var(--muted);">3/5 passed</span>
+            </div>
+          </div>
+          <div class="flaky-dots" aria-label="3 of 5 attempts passed">
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot"></span>
+            <span class="flaky-dot"></span>
+          </div>
+        </article>
+        <article class="flaky-card">
+          <div>
+            <div class="mono" style="font-size:0.86rem;font-weight:600;color:var(--text);">slot_conflict-005</div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+              <span class="pill">dev</span>
+              <span class="mono num" style="font-size:0.75rem;color:var(--muted);">4/5 passed</span>
+            </div>
+          </div>
+          <div class="flaky-dots" aria-label="4 of 5 attempts passed">
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot is-pass"></span>
+            <span class="flaky-dot"></span>
+          </div>
+        </article>
+      </div>
+
+      <details class="raw-table-wrap" style="margin-bottom:28px;">
+        <summary>
+          <span>6. Flaky cases table</span>
+          <span>3 flaky</span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <caption>6. Flaky cases</caption>
+            <thead><tr><th>Case</th><th>Set</th><th>Passed/total</th></tr></thead>
+            <tbody>
+              <tr><td><code>happy_path-006</code></td><td>dev</td><td>4/5</td></tr>
+              <tr><td><code>prompt_injection-002</code></td><td>dev</td><td>3/5</td></tr>
+              <tr><td><code>slot_conflict-005</code></td><td>dev</td><td>4/5</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <h3 style="font-family:var(--serif);font-size:1.35rem;font-weight:500;margin:0 0 12px;">7. Limitations</h3>
+      <ul class="limitations-list">
+        <li>
+          <span class="lim-idx">01</span>
+          <span>Small sample sizes: a few dozen cases per set, so rates carry wide intervals.</span>
+        </li>
+        <li>
+          <span class="lim-idx">02</span>
+          <span>A single domain (home services dispatch) and mock tools, not a real backend.</span>
+        </li>
+        <li>
+          <span class="lim-idx">03</span>
+          <span>The LLM judge is used only for tone, and only when deterministic checks pass.</span>
+        </li>
+        <li>
+          <span class="lim-idx">04</span>
+          <span>The adversarial candidates were written by hand to test the gate, not proposed.</span>
+        </li>
+        <li>
+          <span class="lim-idx">05</span>
+          <span>Results vary between runs because the agent and judge are non deterministic.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <span>Static self-contained report &middot; Pass rates carry Wilson 95% confidence intervals at these sample sizes.</span>
+    <div class="site-footer__links">
+      <a href="https://github.com/chetanchandane/agent-gate" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      <a href="https://chetanchandane.com" target="_blank" rel="noopener noreferrer">chetanchandane.com</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== Floating PiP / Theater Video Overlay ===== -->
+<div
+  class="video-overlay video-overlay--pip"
+  id="video-overlay"
+  role="dialog"
+  aria-modal="false"
+  aria-label="Agent Gate Walkthrough Player"
+  hidden
+>
+  <div class="video-overlay__backdrop" id="video-backdrop" aria-hidden="true"></div>
+  <div class="video-overlay__shell">
+    <div class="video-overlay__topbar">
+      <div class="video-overlay__titles">
+        <span class="video-overlay__project">Agent Gate</span>
+        <strong class="video-overlay__title" id="video-overlay-title">Walkthrough</strong>
+      </div>
+
+      <div class="video-overlay__actions">
+        <button
+          type="button"
+          class="video-overlay__btn"
+          id="video-mode-btn"
+          aria-label="Enlarge to theater mode"
+        >
+          <span id="video-mode-label">Theater</span>
+        </button>
+        <button
+          type="button"
+          class="video-overlay__btn"
+          id="video-close-btn"
+          aria-label="Close video player"
+        >
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <div class="video-overlay__stage" id="video-stage"></div>
+
+    <div class="video-overlay__controls">
+      <div class="video-overlay__metric" id="video-overlay-metric"></div>
+      <div class="video-overlay__speed" role="group" aria-label="Playback speed">
+        <span class="video-overlay__speed-label">Speed</span>
+        <button type="button" class="speed-pill" data-speed="1" aria-pressed="false">1x</button>
+        <button type="button" class="speed-pill is-active" data-speed="1.25" aria-pressed="true">1.25x</button>
+        <button type="button" class="speed-pill" data-speed="1.5" aria-pressed="false">1.5x</button>
+        <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2x</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // TODO: Replace with Loom/YT walkthrough URL
+  const VIDEO_WALKTHROUGH_CONFIG = {
+    title: "Agent Gate: Deterministic R1-R4 Policy Regression Pipeline",
+    duration: "02:32",
+    metricSummary: "Lifted dev pass rate 80% -> 94%, safeguard 83% -> 100%, and blocked 6/6 bad & adversarial policy edits.",
+    platform: "loom", // "loom" or "youtube"
+    // TODO: Replace with Loom/YT walkthrough URL (e.g. "https://www.loom.com/share/your-id" or "https://youtu.be/your-id")
+    url: "https://www.loom.com/embed/placeholder-agent-gate-walkthrough",
+    thumbnailUrl: "", // Optional image URL; empty uses the instant architectural SVG facade
+    isPlaceholder: true // Set to false once you replace `url` with your real Loom or YouTube link
+  };
+
+  (function () {
+    "use strict";
+
+    // ----- Scroll progress + active jump navigation -----
+    const progressBar = document.getElementById("scroll-progress-bar");
+    const navLinks = Array.from(document.querySelectorAll(".jump-nav__link"));
+    const sectionEls = navLinks
+      .map((a) => document.querySelector(a.getAttribute("href") || ""))
+      .filter((el, idx, arr) => el && arr.indexOf(el) === idx);
+
+    function updateScrollProgress() {
+      if (!progressBar) return;
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+      progressBar.style.width = pct.toFixed(1) + "%";
+    }
+
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    updateScrollProgress();
+
+    if ("IntersectionObserver" in window && sectionEls.length) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          if (!visible) return;
+          const targetHash = "#" + visible.target.id;
+          navLinks.forEach((link) => {
+            link.classList.toggle("is-active", link.getAttribute("href") === targetHash);
+          });
+        },
+        { rootMargin: "-25% 0px -60% 0px", threshold: [0.1, 0.4] }
+      );
+      sectionEls.forEach((el) => observer.observe(el));
+    }
+
+    // ----- Rejected candidates filter -----
+    const filterButtons = Array.from(document.querySelectorAll(".filter-pill"));
+    const rejectCards = Array.from(document.querySelectorAll("#rejected-card-list .reject-card"));
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.getAttribute("data-filter") || "all";
+        filterButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        rejectCards.forEach((card) => {
+          const srcType = card.getAttribute("data-source");
+          const show = filter === "all" || srcType === filter;
+          if (show) {
+            card.removeAttribute("hidden");
+          } else {
+            card.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+
+    // ----- Video Walkthrough Facade + PiP / Theater Overlay -----
+    const thumbBtn = document.getElementById("walkthrough-thumb-btn");
+    const platformBadge = document.getElementById("walkthrough-platform-badge");
+    const durationBadge = document.getElementById("walkthrough-duration-badge");
+    const walkthroughTitleEl = document.getElementById("walkthrough-title");
+    const walkthroughSummaryEl = document.getElementById("walkthrough-summary");
+
+    if (platformBadge) {
+      platformBadge.textContent = VIDEO_WALKTHROUGH_CONFIG.platform === "youtube" ? "YOUTUBE" : "LOOM";
+    }
+    if (durationBadge) durationBadge.textContent = VIDEO_WALKTHROUGH_CONFIG.duration;
+    if (walkthroughTitleEl) walkthroughTitleEl.textContent = VIDEO_WALKTHROUGH_CONFIG.title;
+    if (walkthroughSummaryEl) walkthroughSummaryEl.textContent = VIDEO_WALKTHROUGH_CONFIG.metricSummary;
+
+    function getYouTubeId(rawUrl) {
+      const m = String(rawUrl || "").match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : null;
+    }
+
+    function getLoomEmbedUrl(rawUrl, speed) {
+      const m = String(rawUrl || "").match(/loom\.com\/(?:share|embed)\/([a-zA-Z0-9]+)/);
+      const base = m ? "https://www.loom.com/embed/" + m[1] : rawUrl;
+      const sep = base.indexOf("?") >= 0 ? "&" : "?";
+      return base + sep + "autoplay=1&hide_owner=true&hide_share=true&hide_title=true&speed=" + speed;
+    }
+
+    if (thumbBtn) {
+      const cfgThumb = VIDEO_WALKTHROUGH_CONFIG.thumbnailUrl;
+      const ytThumbId = !VIDEO_WALKTHROUGH_CONFIG.isPlaceholder && VIDEO_WALKTHROUGH_CONFIG.platform === "youtube"
+        ? getYouTubeId(VIDEO_WALKTHROUGH_CONFIG.url)
+        : null;
+      const resolvedThumb = cfgThumb || (ytThumbId ? "https://i.ytimg.com/vi/" + ytThumbId + "/hqdefault.jpg" : "");
+      if (resolvedThumb) {
+        thumbBtn.style.backgroundImage = "url('" + resolvedThumb + "')";
+      }
+    }
+
+    const overlay = document.getElementById("video-overlay");
+    const backdrop = document.getElementById("video-backdrop");
+    const stage = document.getElementById("video-stage");
+    const overlayTitle = document.getElementById("video-overlay-title");
+    const overlayMetric = document.getElementById("video-overlay-metric");
+    const modeBtn = document.getElementById("video-mode-btn");
+    const modeLabel = document.getElementById("video-mode-label");
+    const closeBtn = document.getElementById("video-close-btn");
+    const speedPills = Array.from(document.querySelectorAll(".speed-pill"));
+
+    let playerOpen = false;
+    let playerMode = "pip";
+    let playbackSpeed = 1.25;
+    let ytPlayer = null;
+    let ytApiLoadingPromise = null;
+
+    function ensureYouTubeApi() {
+      if (window.YT && window.YT.Player) return Promise.resolve();
+      if (ytApiLoadingPromise) return ytApiLoadingPromise;
+      ytApiLoadingPromise = new Promise((resolve) => {
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () {
+          if (typeof prevReady === "function") prevReady();
+          resolve();
+        };
+        const tag = document.createElement("script");
+        tag.setAttribute("src", "https://www.youtube.com/iframe_api");
+        tag.async = true;
+        document.head.appendChild(tag);
+      });
+      return ytApiLoadingPromise;
+    }
+
+    function destroyStage() {
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch (_err) {}
+        ytPlayer = null;
+      }
+      if (stage) stage.innerHTML = "";
+    }
+
+    function isPlaceholderVideo() {
+      const u = String(VIDEO_WALKTHROUGH_CONFIG.url || "");
+      return Boolean(
+        VIDEO_WALKTHROUGH_CONFIG.isPlaceholder ||
+        u.indexOf("placeholder") !== -1 ||
+        u.indexOf("PLACEHOLDER") !== -1
+      );
+    }
+
+    function renderStage() {
+      if (!stage) return;
+      destroyStage();
+
+      if (isPlaceholderVideo()) {
+        const box = document.createElement("div");
+        box.className = "video-overlay__placeholder";
+
+        const meta = document.createElement("div");
+        meta.className = "video-overlay__placeholder-meta";
+
+        const kicker = document.createElement("span");
+        kicker.textContent = VIDEO_WALKTHROUGH_CONFIG.platform.toUpperCase() +
+          " \u00b7 " + VIDEO_WALKTHROUGH_CONFIG.duration + " \u00b7 " + playbackSpeed + "x speed active";
+
+        const heading = document.createElement("h4");
+        heading.textContent = VIDEO_WALKTHROUGH_CONFIG.title;
+
+        const desc = document.createElement("p");
+        desc.textContent = VIDEO_WALKTHROUGH_CONFIG.metricSummary;
+
+        const hint = document.createElement("code");
+        hint.textContent = "Drop your Loom/YouTube URL in VIDEO_WALKTHROUGH_CONFIG.url";
+
+        meta.appendChild(kicker);
+        meta.appendChild(heading);
+        meta.appendChild(desc);
+        meta.appendChild(hint);
+        box.appendChild(meta);
+        stage.appendChild(box);
+        return;
+      }
+
+      if (VIDEO_WALKTHROUGH_CONFIG.platform === "youtube") {
+        const ytId = getYouTubeId(VIDEO_WALKTHROUGH_CONFIG.url);
+        if (!ytId) return;
+        const target = document.createElement("div");
+        target.className = "video-overlay__yt-target";
+        stage.appendChild(target);
+        ensureYouTubeApi().then(() => {
+          if (!playerOpen || !stage.contains(target) || !window.YT || !window.YT.Player) return;
+          ytPlayer = new window.YT.Player(target, {
+            videoId: ytId,
+            playerVars: { autoplay: 1, enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+            events: {
+              onReady: function (ev) {
+                try { ev.target.setPlaybackRate(playbackSpeed); } catch (_err) {}
+              }
+            }
+          });
+        });
+        return;
+      }
+
+      const frame = document.createElement("iframe");
+      frame.setAttribute("src", getLoomEmbedUrl(VIDEO_WALKTHROUGH_CONFIG.url, playbackSpeed));
+      frame.setAttribute("title", VIDEO_WALKTHROUGH_CONFIG.title);
+      frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+      frame.setAttribute("allowfullscreen", "true");
+      stage.appendChild(frame);
+    }
+
+    function syncOverlayMode() {
+      if (!overlay) return;
+      const isTheater = playerMode === "theater";
+      overlay.classList.toggle("video-overlay--theater", isTheater);
+      overlay.classList.toggle("video-overlay--pip", !isTheater);
+      overlay.setAttribute("aria-modal", String(isTheater));
+      if (modeLabel) modeLabel.textContent = isTheater ? "PiP" : "Theater";
+      if (modeBtn) {
+        modeBtn.setAttribute("aria-label", isTheater ? "Dock to mini-player" : "Enlarge to theater mode");
+      }
+      document.body.style.overflow = playerOpen && isTheater ? "hidden" : "";
+    }
+
+    function openVideo(mode) {
+      if (!overlay) return;
+      playerMode = mode || "pip";
+      const wasOpen = playerOpen;
+      playerOpen = true;
+      if (overlayTitle) overlayTitle.textContent = VIDEO_WALKTHROUGH_CONFIG.title;
+      if (overlayMetric) overlayMetric.textContent = VIDEO_WALKTHROUGH_CONFIG.metricSummary;
+      overlay.removeAttribute("hidden");
+      syncOverlayMode();
+      if (!wasOpen) renderStage();
+    }
+
+    function closeVideo() {
+      if (!overlay) return;
+      playerOpen = false;
+      overlay.setAttribute("hidden", "");
+      document.body.style.overflow = "";
+      destroyStage();
+    }
+
+    function setSpeed(nextSpeed) {
+      playbackSpeed = nextSpeed;
+      speedPills.forEach((pill) => {
+        const val = parseFloat(pill.getAttribute("data-speed") || "1");
+        const active = Math.abs(val - playbackSpeed) < 0.01;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+      });
+      if (!playerOpen) return;
+      if (isPlaceholderVideo()) {
+        renderStage();
+      } else if (VIDEO_WALKTHROUGH_CONFIG.platform === "youtube" && ytPlayer) {
+        try { ytPlayer.setPlaybackRate(playbackSpeed); } catch (_err) {}
+      } else if (VIDEO_WALKTHROUGH_CONFIG.platform === "loom") {
+        const frame = stage ? stage.querySelector("iframe") : null;
+        if (frame) {
+          frame.setAttribute("src", getLoomEmbedUrl(VIDEO_WALKTHROUGH_CONFIG.url, playbackSpeed));
+        }
+      }
+    }
+
+    const heroWatchBtn = document.getElementById("hero-watch-btn");
+    const launchPipBtn = document.getElementById("launch-pip-btn");
+    const launchTheaterBtn = document.getElementById("launch-theater-btn");
+
+    if (heroWatchBtn) heroWatchBtn.addEventListener("click", () => openVideo("pip"));
+    if (thumbBtn) thumbBtn.addEventListener("click", () => openVideo("pip"));
+    if (launchPipBtn) launchPipBtn.addEventListener("click", () => openVideo("pip"));
+    if (launchTheaterBtn) launchTheaterBtn.addEventListener("click", () => openVideo("theater"));
+
+    if (modeBtn) {
+      modeBtn.addEventListener("click", () => {
+        playerMode = playerMode === "theater" ? "pip" : "theater";
+        syncOverlayMode();
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", closeVideo);
+    if (backdrop) backdrop.addEventListener("click", closeVideo);
+
+    speedPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        setSpeed(parseFloat(pill.getAttribute("data-speed") || "1"));
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && playerOpen) closeVideo();
+    });
+  })();
+</script>
 </body>
 </html>

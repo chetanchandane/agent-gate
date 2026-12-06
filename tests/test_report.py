@@ -149,6 +149,10 @@ def test_build_rejected_lists_confirmed_regressions() -> None:
     assert rows[0].candidate_id == "adv-water-emergency"
     assert rows[0].source == "adversarial"
     assert rows[0].regressed_case_ids == ["happy-1"]
+    assert rows[0].dev_before == 0.6
+    assert rows[0].dev_after == 0.7
+    assert rows[0].cost_ratio == 1.0
+    assert rows[0].p95_ratio == 1.0
 
 
 def test_build_flaky_finds_partial_cases() -> None:
@@ -182,6 +186,11 @@ def test_render_html_is_single_file_with_svg_bars() -> None:
     assert "adv-water-emergency" in html
     for section in ("1. Headline", "2. Version history", "3. Rejected", "7. Limitations"):
         assert section in html
+    assert "https://github.com/chetanchandane/agent-gate" in html
+    assert "VIDEO_WALKTHROUGH_CONFIG" in html
+    assert "video-overlay--pip" in html
+    for speed in ("1x", "1.25x", "1.5x", "2x"):
+        assert f">{speed}<" in html
 
 
 def test_write_reports_writes_both_files(tmp_path: Path) -> None:
