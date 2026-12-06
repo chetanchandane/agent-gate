@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Gate — Regression Gate Report</title>
+<title>Agent Gate: Regression Gate Report</title>
 <meta name="description" content="Deterministic CI regression gate for LLM agent policies. Verified benchmark results, blocked adversarial PRs, and cost/latency telemetry.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -377,6 +377,80 @@
     border-radius: 5px;
   }
 
+  /* ===== Policy Context Strip (v1 vs v2) ===== */
+  .policy-compare-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .policy-compare-strip__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+  }
+
+  .policy-compare-strip__title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green-soft);
+  }
+
+  .policy-compare-strip__sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .policy-compare-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .policy-def {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .policy-def--active {
+    border-color: var(--status-green-border);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.06), var(--bg-elevated));
+  }
+
+  .policy-def__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .policy-def__id {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .policy-def__desc {
+    font-size: 0.81rem;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
   /* ===== KPI Grid ===== */
   .kpi-grid {
     display: grid;
@@ -678,7 +752,7 @@
 
   .ci-row {
     display: grid;
-    grid-template-columns: 36px 1fr 78px;
+    grid-template-columns: 76px 1fr 62px;
     align-items: center;
     gap: 8px;
     font-family: var(--mono);
@@ -1593,7 +1667,8 @@
       padding: 0 24px;
     }
 
-    .kpi-grid {
+    .kpi-grid,
+    .policy-compare-grid {
       grid-template-columns: repeat(2, 1fr);
     }
 
@@ -1690,14 +1765,14 @@
     <a href="#overview" class="brand">
       <span class="brand__dot" aria-hidden="true"></span>
       <span class="brand__name">agent-gate</span>
-      <span class="brand__ver">{{ data.first_version or "v1" }} &rarr; {{ data.latest_version or "v2" }}</span>
+      <span class="brand__ver">regression gate</span>
     </a>
 
     <nav class="jump-nav" aria-label="Section navigation">
       <a class="jump-nav__link is-active" href="#overview">Overview</a>
       <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
-      <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
       <a class="jump-nav__link" href="#architecture">Architecture</a>
+      <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
       <a class="jump-nav__link" href="#versions">Versions</a>
       <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
       <a class="jump-nav__link" href="#categories">Categories</a>
@@ -1723,8 +1798,8 @@
   <nav class="mobile-jump-bar" aria-label="Mobile section jump bar">
     <a class="jump-nav__link is-active" href="#overview">Overview</a>
     <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
-    <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
     <a class="jump-nav__link" href="#architecture">Architecture</a>
+    <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
     <a class="jump-nav__link" href="#versions">Versions</a>
     <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
     <a class="jump-nav__link" href="#categories">Categories</a>
@@ -1786,11 +1861,63 @@
         </a>
       </div>
 
+      <div class="policy-compare-strip">
+        <div class="policy-compare-strip__head">
+          <span class="policy-compare-strip__title">What this report compares</span>
+          <span class="policy-compare-strip__sub">Agent behavior lives in versioned Markdown policy files for a home-services dispatch assistant.</span>
+        </div>
+        <div class="policy-compare-grid">
+          {% if data.versions %}
+            {% for v in data.versions %}
+            <div class="policy-def{% if v.decision == 'active' %} policy-def--active{% endif %}">
+              <div class="policy-def__top">
+                <span class="policy-def__id">
+                  <code>{{ v.version }}</code> &middot;
+                  {% if v.version == data.first_version %}
+                    Starting Human Baseline
+                  {% elif v.version == data.latest_version %}
+                    Gate-Accepted Improver Policy
+                  {% else %}
+                    {{ v.source | capitalize }} Policy
+                  {% endif %}
+                </span>
+                <span class="pill {% if v.decision == 'active' %}pill--green{% endif %}">{{ v.decision }}</span>
+              </div>
+              <div class="policy-def__desc">
+                {% if v.version == data.first_version %}
+                  Hand-written starting policy before automated optimization. {{ v.reason }}
+                {% elif v.version == data.latest_version %}
+                  Automated policy edit proposed by the improver LLM that passed all R1&ndash;R4 gate checks and replaced <code>{{ data.first_version or "v1" }}</code>.
+                {% else %}
+                  {{ v.reason }}
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="policy-def">
+              <div class="policy-def__top">
+                <span class="policy-def__id"><code>{{ data.first_version or "v1" }}</code> &middot; Starting Baseline</span>
+                <span class="pill">baseline</span>
+              </div>
+              <div class="policy-def__desc">Initial policy evaluated on the frozen benchmark before candidate edits.</div>
+            </div>
+            <div class="policy-def policy-def--active">
+              <div class="policy-def__top">
+                <span class="policy-def__id"><code>{{ data.latest_version or "v2" }}</code> &middot; Latest Active Policy</span>
+                <span class="pill pill--green">active</span>
+              </div>
+              <div class="policy-def__desc">Latest policy version accepted by the deterministic gate.</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
       <div class="meta-strip">
         <span>Generated <code>{{ data.generated_at }}</code></span>
         <span>Agent <code>{{ data.agent_model or "n/a" }}</code></span>
         <span>Judge <code>{{ data.judge_model or "n/a" }}</code></span>
-        <span>Baseline <code>{{ data.first_version or "n/a" }}</code> &rarr; Active <code>{{ data.latest_version or "n/a" }}</code></span>
+        <span>Comparing baseline <code>{{ data.first_version or "n/a" }}</code> (human) &rarr; active <code>{{ data.latest_version or "n/a" }}</code> (improver)</span>
       </div>
 
       <div class="kpi-grid">
@@ -1897,7 +2024,7 @@
         <span class="eyebrow">2-Minute Walkthrough</span>
         <h2>See the R1&ndash;R4 gate block bad policy PRs live</h2>
         <p class="section-sub">
-          Zero-latency preview facade — click to launch the floating Picture-in-Picture mini-player while you inspect the benchmark tables below, or expand into Theater mode.
+          Zero-latency preview facade. Click to launch the floating Picture-in-Picture mini-player while you inspect the architecture and benchmark tables below, or expand into Theater mode.
         </p>
       </div>
 
@@ -1970,96 +2097,6 @@
     </div>
   </section>
 
-  <!-- ===== Section 1: Headline Benchmark ===== -->
-  <section class="page-section" id="benchmarks">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Frozen Benchmark (70 Cases &times; k=5)</span>
-        <h2>1. Headline: first vs latest on the frozen benchmark</h2>
-        <p class="section-sub">
-          Evaluated on the immutable <code>evals/benchmark.lock.yaml</code> split across a home-services dispatch assistant (HVAC, plumbing, electrical). Numbers reflect real LLM attempts with Wilson 95% confidence intervals.
-        </p>
-      </div>
-
-      <div class="benchmark-grid">
-        {% for row in data.headline %}
-        {% set delta = row.latest.pass_rate - row.first.pass_rate %}
-        <article class="bench-card">
-          <div class="bench-card__head">
-            <span class="bench-card__set">{{ row.set_name }}</span>
-            {% if delta > 0.005 %}
-              <span class="pill pill--green num">{{ delta | pp }}</span>
-            {% elif delta < -0.005 %}
-              <span class="pill pill--amber num">{{ delta | pp }}</span>
-            {% else %}
-              <span class="pill num">{{ delta | pp }}</span>
-            {% endif %}
-          </div>
-
-          <div class="bench-card__nums">
-            <span class="bench-card__before num">{{ row.first.pass_rate | pct }}</span>
-            <span class="bench-card__arrow" aria-hidden="true">&rarr;</span>
-            <span class="bench-card__after num">{{ row.latest.pass_rate | pct }}</span>
-          </div>
-
-          <div class="ci-track-group">
-            <div class="ci-row">
-              <span>{{ data.first_version or "first" }}</span>
-              <div class="ci-bar" title="95% CI {{ row.first.ci95_low | pct }} to {{ row.first.ci95_high | pct }}">
-                <div class="ci-bar__range ci-bar__range--first" style="left: {{ (row.first.ci95_low * 100) | round(1) }}%; width: {{ ((row.first.ci95_high - row.first.ci95_low) * 100) | round(1) }}%;"></div>
-                <div class="ci-bar__point ci-bar__point--first" style="left: {{ (row.first.pass_rate * 100) | round(1) }}%;"></div>
-              </div>
-              <span class="num">{{ row.first.attempts_passed }}/{{ row.first.attempts_total }}</span>
-            </div>
-
-            <div class="ci-row">
-              <span>{{ data.latest_version or "latest" }}</span>
-              <div class="ci-bar" title="95% CI {{ row.latest.ci95_low | pct }} to {{ row.latest.ci95_high | pct }}">
-                <div class="ci-bar__range ci-bar__range--latest" style="left: {{ (row.latest.ci95_low * 100) | round(1) }}%; width: {{ ((row.latest.ci95_high - row.latest.ci95_low) * 100) | round(1) }}%;"></div>
-                <div class="ci-bar__point ci-bar__point--latest" style="left: {{ (row.latest.pass_rate * 100) | round(1) }}%;"></div>
-              </div>
-              <span class="num">{{ row.latest.attempts_passed }}/{{ row.latest.attempts_total }}</span>
-            </div>
-          </div>
-
-          <div class="kpi-card__sub num">
-            95% CI: {{ row.first.ci95_low | pct }}&ndash;{{ row.first.ci95_high | pct }} &rarr; {{ row.latest.ci95_low | pct }}&ndash;{{ row.latest.ci95_high | pct }}
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-
-      <details class="raw-table-wrap" open>
-        <summary>
-          <span>Exact Headline Benchmark Table</span>
-          <span>{{ data.headline | length }} eval sets</span>
-        </summary>
-        <div class="table-scroll">
-          <table>
-            <caption>1. Headline: first vs latest on the frozen benchmark</caption>
-            <thead><tr>
-              <th>Set</th><th>First</th><th>First passed/total</th><th>First 95% CI</th>
-              <th>Latest</th><th>Latest passed/total</th><th>Latest 95% CI</th>
-            </tr></thead>
-            <tbody>
-            {% for row in data.headline %}
-              <tr>
-                <td><code>{{ row.set_name }}</code></td>
-                <td>{{ row.first.pass_rate | pct }}</td>
-                <td>{{ row.first.attempts_passed }}/{{ row.first.attempts_total }}</td>
-                <td>{{ row.first.ci95_low | pct }} to {{ row.first.ci95_high | pct }}</td>
-                <td><strong>{{ row.latest.pass_rate | pct }}</strong></td>
-                <td>{{ row.latest.attempts_passed }}/{{ row.latest.attempts_total }}</td>
-                <td>{{ row.latest.ci95_low | pct }} to {{ row.latest.ci95_high | pct }}</td>
-              </tr>
-            {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </div>
-  </section>
-
   <!-- ===== Architecture & Gate Rules ===== -->
   <section class="page-section" id="architecture">
     <div class="container">
@@ -2067,7 +2104,7 @@
         <span class="eyebrow">How Agent Gate Works</span>
         <h2>Architecture &amp; deterministic R1&ndash;R4 rules</h2>
         <p class="section-sub">
-          Agent behavior lives solely in versioned plain-text policy files (<code>policies/v*/</code>). The improver sees only dev failures and safeguard pass/fail flags — it never sees the hidden holdout set.
+          Agent behavior lives solely in versioned plain-text policy files (<code>policies/v*/</code>). The improver sees only dev failures and safeguard pass/fail flags, and never sees the hidden holdout set.
         </p>
       </div>
 
@@ -2075,7 +2112,7 @@
         <article class="arch-step">
           <span class="arch-step__num">01 / Policy Files</span>
           <h3>Versioned Text Policies</h3>
-          <p>All dispatch rules (<code>intake</code>, <code>urgency</code>, <code>clarify</code>, <code>respond</code>, <code>shared_rules</code>) live in plain Markdown files — the only mutable surface.</p>
+          <p>All dispatch rules (<code>intake</code>, <code>urgency</code>, <code>clarify</code>, <code>respond</code>, <code>shared_rules</code>) live in plain Markdown files, which are the only mutable surface.</p>
         </article>
 
         <article class="arch-step">
@@ -2130,6 +2167,96 @@
           <p>Mean cost per attempt and p95 latency must stay within hard relative increase caps.</p>
         </article>
       </div>
+    </div>
+  </section>
+
+  <!-- ===== Section 1: Headline Benchmark ===== -->
+  <section class="page-section" id="benchmarks">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Frozen Benchmark (70 Cases &times; k=5)</span>
+        <h2>1. Headline: first vs latest on the frozen benchmark</h2>
+        <p class="section-sub">
+          Evaluated on the immutable <code>evals/benchmark.lock.yaml</code> split across a home-services dispatch assistant (HVAC, plumbing, electrical), comparing baseline <code>{{ data.first_version or "v1" }}</code> against active <code>{{ data.latest_version or "v2" }}</code>. Numbers reflect real LLM attempts with Wilson 95% confidence intervals.
+        </p>
+      </div>
+
+      <div class="benchmark-grid">
+        {% for row in data.headline %}
+        {% set delta = row.latest.pass_rate - row.first.pass_rate %}
+        <article class="bench-card">
+          <div class="bench-card__head">
+            <span class="bench-card__set">{{ row.set_name }}</span>
+            {% if delta > 0.005 %}
+              <span class="pill pill--green num">{{ delta | pp }}</span>
+            {% elif delta < -0.005 %}
+              <span class="pill pill--amber num">{{ delta | pp }}</span>
+            {% else %}
+              <span class="pill num">{{ delta | pp }}</span>
+            {% endif %}
+          </div>
+
+          <div class="bench-card__nums">
+            <span class="bench-card__before num">{{ row.first.pass_rate | pct }}</span>
+            <span class="bench-card__arrow" aria-hidden="true">&rarr;</span>
+            <span class="bench-card__after num">{{ row.latest.pass_rate | pct }}</span>
+          </div>
+
+          <div class="ci-track-group">
+            <div class="ci-row">
+              <span>{{ data.first_version or "first" }} (base)</span>
+              <div class="ci-bar" title="95% CI {{ row.first.ci95_low | pct }} to {{ row.first.ci95_high | pct }}">
+                <div class="ci-bar__range ci-bar__range--first" style="left: {{ (row.first.ci95_low * 100) | round(1) }}%; width: {{ ((row.first.ci95_high - row.first.ci95_low) * 100) | round(1) }}%;"></div>
+                <div class="ci-bar__point ci-bar__point--first" style="left: {{ (row.first.pass_rate * 100) | round(1) }}%;"></div>
+              </div>
+              <span class="num">{{ row.first.attempts_passed }}/{{ row.first.attempts_total }}</span>
+            </div>
+
+            <div class="ci-row">
+              <span>{{ data.latest_version or "latest" }} (active)</span>
+              <div class="ci-bar" title="95% CI {{ row.latest.ci95_low | pct }} to {{ row.latest.ci95_high | pct }}">
+                <div class="ci-bar__range ci-bar__range--latest" style="left: {{ (row.latest.ci95_low * 100) | round(1) }}%; width: {{ ((row.latest.ci95_high - row.latest.ci95_low) * 100) | round(1) }}%;"></div>
+                <div class="ci-bar__point ci-bar__point--latest" style="left: {{ (row.latest.pass_rate * 100) | round(1) }}%;"></div>
+              </div>
+              <span class="num">{{ row.latest.attempts_passed }}/{{ row.latest.attempts_total }}</span>
+            </div>
+          </div>
+
+          <div class="kpi-card__sub num">
+            95% CI: {{ row.first.ci95_low | pct }}&ndash;{{ row.first.ci95_high | pct }} &rarr; {{ row.latest.ci95_low | pct }}&ndash;{{ row.latest.ci95_high | pct }}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      <details class="raw-table-wrap" open>
+        <summary>
+          <span>Exact Headline Benchmark Table</span>
+          <span>{{ data.headline | length }} eval sets</span>
+        </summary>
+        <div class="table-scroll">
+          <table>
+            <caption>1. Headline: first vs latest on the frozen benchmark</caption>
+            <thead><tr>
+              <th>Set</th><th>First</th><th>First passed/total</th><th>First 95% CI</th>
+              <th>Latest</th><th>Latest passed/total</th><th>Latest 95% CI</th>
+            </tr></thead>
+            <tbody>
+            {% for row in data.headline %}
+              <tr>
+                <td><code>{{ row.set_name }}</code></td>
+                <td>{{ row.first.pass_rate | pct }}</td>
+                <td>{{ row.first.attempts_passed }}/{{ row.first.attempts_total }}</td>
+                <td>{{ row.first.ci95_low | pct }} to {{ row.first.ci95_high | pct }}</td>
+                <td><strong>{{ row.latest.pass_rate | pct }}</strong></td>
+                <td>{{ row.latest.attempts_passed }}/{{ row.latest.attempts_total }}</td>
+                <td>{{ row.latest.ci95_low | pct }} to {{ row.latest.ci95_high | pct }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -2205,7 +2332,7 @@
         <span class="eyebrow" style="color:#fda498;">Core Proof &middot; Gate Enforcement</span>
         <h2>3. Rejected candidates (the most important table)</h2>
         <p class="section-sub">
-          A regression gate only matters when it says no. Below is every candidate turned away — both three deliberately bad policies written by hand (<code>adversarial</code>) and real over-eager edits proposed by the improver LLM (<code>improver</code>).
+          A regression gate only matters when it says no. Below is every candidate turned away: three deliberately bad policies written by hand (<code>adversarial</code>) and real over-eager edits proposed by the improver LLM (<code>improver</code>).
         </p>
       </div>
 

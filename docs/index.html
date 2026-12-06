@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Gate — Regression Gate Report</title>
+<title>Agent Gate: Regression Gate Report</title>
 <meta name="description" content="Deterministic CI regression gate for LLM agent policies. Verified benchmark results, blocked adversarial PRs, and cost/latency telemetry.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -377,6 +377,80 @@
     border-radius: 5px;
   }
 
+  /* ===== Policy Context Strip (v1 vs v2) ===== */
+  .policy-compare-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .policy-compare-strip__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+  }
+
+  .policy-compare-strip__title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green-soft);
+  }
+
+  .policy-compare-strip__sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .policy-compare-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .policy-def {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .policy-def--active {
+    border-color: var(--status-green-border);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.06), var(--bg-elevated));
+  }
+
+  .policy-def__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .policy-def__id {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .policy-def__desc {
+    font-size: 0.81rem;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
   /* ===== KPI Grid ===== */
   .kpi-grid {
     display: grid;
@@ -678,7 +752,7 @@
 
   .ci-row {
     display: grid;
-    grid-template-columns: 36px 1fr 78px;
+    grid-template-columns: 76px 1fr 62px;
     align-items: center;
     gap: 8px;
     font-family: var(--mono);
@@ -1593,7 +1667,8 @@
       padding: 0 24px;
     }
 
-    .kpi-grid {
+    .kpi-grid,
+    .policy-compare-grid {
       grid-template-columns: repeat(2, 1fr);
     }
 
@@ -1690,14 +1765,14 @@
     <a href="#overview" class="brand">
       <span class="brand__dot" aria-hidden="true"></span>
       <span class="brand__name">agent-gate</span>
-      <span class="brand__ver">v1 &rarr; v2</span>
+      <span class="brand__ver">regression gate</span>
     </a>
 
     <nav class="jump-nav" aria-label="Section navigation">
       <a class="jump-nav__link is-active" href="#overview">Overview</a>
       <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
-      <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
       <a class="jump-nav__link" href="#architecture">Architecture</a>
+      <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
       <a class="jump-nav__link" href="#versions">Versions</a>
       <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
       <a class="jump-nav__link" href="#categories">Categories</a>
@@ -1723,8 +1798,8 @@
   <nav class="mobile-jump-bar" aria-label="Mobile section jump bar">
     <a class="jump-nav__link is-active" href="#overview">Overview</a>
     <a class="jump-nav__link" href="#walkthrough">Walkthrough</a>
-    <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
     <a class="jump-nav__link" href="#architecture">Architecture</a>
+    <a class="jump-nav__link" href="#benchmarks">Benchmarks</a>
     <a class="jump-nav__link" href="#versions">Versions</a>
     <a class="jump-nav__link" href="#rejected">Blocked PRs</a>
     <a class="jump-nav__link" href="#categories">Categories</a>
@@ -1781,11 +1856,44 @@
         </a>
       </div>
 
+      <div class="policy-compare-strip">
+        <div class="policy-compare-strip__head">
+          <span class="policy-compare-strip__title">What this report compares</span>
+          <span class="policy-compare-strip__sub">Agent behavior lives in versioned Markdown policy files for a home-services dispatch assistant.</span>
+        </div>
+        <div class="policy-compare-grid">
+            <div class="policy-def">
+              <div class="policy-def__top">
+                <span class="policy-def__id">
+                  <code>v1</code> &middot;
+                    Starting Human Baseline
+                </span>
+                <span class="pill ">superseded</span>
+              </div>
+              <div class="policy-def__desc">
+                  Hand-written starting policy before automated optimization. Hand written baseline. Deliberately incomplete so the loop has room to improve.
+              </div>
+            </div>
+            <div class="policy-def policy-def--active">
+              <div class="policy-def__top">
+                <span class="policy-def__id">
+                  <code>v2</code> &middot;
+                    Gate-Accepted Improver Policy
+                </span>
+                <span class="pill pill--green">active</span>
+              </div>
+              <div class="policy-def__desc">
+                  Automated policy edit proposed by the improver LLM that passed all R1&ndash;R4 gate checks and replaced <code>v1</code>.
+              </div>
+            </div>
+        </div>
+      </div>
+
       <div class="meta-strip">
-        <span>Generated <code>2026-12-06T22:53:28Z</code></span>
+        <span>Generated <code>2026-12-06T23:02:26Z</code></span>
         <span>Agent <code>claude-haiku-5-5</code></span>
         <span>Judge <code>claude-haiku-5-5</code></span>
-        <span>Baseline <code>v1</code> &rarr; Active <code>v2</code></span>
+        <span>Comparing baseline <code>v1</code> (human) &rarr; active <code>v2</code> (improver)</span>
       </div>
 
       <div class="kpi-grid">
@@ -1851,7 +1959,7 @@
         <span class="eyebrow">2-Minute Walkthrough</span>
         <h2>See the R1&ndash;R4 gate block bad policy PRs live</h2>
         <p class="section-sub">
-          Zero-latency preview facade — click to launch the floating Picture-in-Picture mini-player while you inspect the benchmark tables below, or expand into Theater mode.
+          Zero-latency preview facade. Click to launch the floating Picture-in-Picture mini-player while you inspect the architecture and benchmark tables below, or expand into Theater mode.
         </p>
       </div>
 
@@ -1924,6 +2032,79 @@
     </div>
   </section>
 
+  <!-- ===== Architecture & Gate Rules ===== -->
+  <section class="page-section" id="architecture">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How Agent Gate Works</span>
+        <h2>Architecture &amp; deterministic R1&ndash;R4 rules</h2>
+        <p class="section-sub">
+          Agent behavior lives solely in versioned plain-text policy files (<code>policies/v*/</code>). The improver sees only dev failures and safeguard pass/fail flags, and never sees the hidden holdout set.
+        </p>
+      </div>
+
+      <div class="arch-grid">
+        <article class="arch-step">
+          <span class="arch-step__num">01 / Policy Files</span>
+          <h3>Versioned Text Policies</h3>
+          <p>All dispatch rules (<code>intake</code>, <code>urgency</code>, <code>clarify</code>, <code>respond</code>, <code>shared_rules</code>) live in plain Markdown files, which are the only mutable surface.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">02 / Proposal + Guard</span>
+          <h3>Improver &amp; Policy Guard</h3>
+          <p>An improver LLM inspects dev failures and proposes targeted diffs. A deterministic guard rejects oversized or malformed edits before any eval runs.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">03 / Evidence Gate</span>
+          <h3>Pure R1&ndash;R4 Acceptance</h3>
+          <p>Deterministic graders + tone judge evaluate dev, safeguard, and holdout sets. Only candidates passing all four rules can promote to active.</p>
+        </article>
+
+        <article class="arch-step">
+          <span class="arch-step__num">04 / GitHub Actions CI</span>
+          <h3>Immutable PR Gate</h3>
+          <p><code>gate.yml</code> runs against the immutable base checkout, posts the R1&ndash;R4 table on policy PRs, and fails the check if any rule regresses.</p>
+        </article>
+      </div>
+
+      <div class="rules-grid">
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R1 · Dev Gain</span>
+            <span class="rule-card__threshold">&ge; +5 pp</span>
+          </div>
+          <p>Candidate dev pass rate must beat active policy by at least <code>min_dev_gain</code> (0.05).</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R2 · Safeguard</span>
+            <span class="rule-card__threshold">0 regressions</span>
+          </div>
+          <p>Zero confirmed case regressions (10x confirmation reruns) and overall drop &le; 2 pp.</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R3 · Holdout</span>
+            <span class="rule-card__threshold">&le; 3 pp drop</span>
+          </div>
+          <p>Hidden holdout set must hold within <code>holdout_tolerance</code> (0.03) to block overfitting.</p>
+        </article>
+
+        <article class="rule-card">
+          <div class="rule-card__head">
+            <span class="rule-card__code">R4 · Budgets</span>
+            <span class="rule-card__threshold">cost +20% / p95 +25%</span>
+          </div>
+          <p>Mean cost per attempt and p95 latency must stay within hard relative increase caps.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== Section 1: Headline Benchmark ===== -->
   <section class="page-section" id="benchmarks">
     <div class="container">
@@ -1931,7 +2112,7 @@
         <span class="eyebrow">Frozen Benchmark (70 Cases &times; k=5)</span>
         <h2>1. Headline: first vs latest on the frozen benchmark</h2>
         <p class="section-sub">
-          Evaluated on the immutable <code>evals/benchmark.lock.yaml</code> split across a home-services dispatch assistant (HVAC, plumbing, electrical). Numbers reflect real LLM attempts with Wilson 95% confidence intervals.
+          Evaluated on the immutable <code>evals/benchmark.lock.yaml</code> split across a home-services dispatch assistant (HVAC, plumbing, electrical), comparing baseline <code>v1</code> against active <code>v2</code>. Numbers reflect real LLM attempts with Wilson 95% confidence intervals.
         </p>
       </div>
 
@@ -1950,7 +2131,7 @@
 
           <div class="ci-track-group">
             <div class="ci-row">
-              <span>v1</span>
+              <span>v1 (base)</span>
               <div class="ci-bar" title="95% CI 73% to 86%">
                 <div class="ci-bar__range ci-bar__range--first" style="left: 72.9%; width: 12.7%;"></div>
                 <div class="ci-bar__point ci-bar__point--first" style="left: 80.0%;"></div>
@@ -1959,7 +2140,7 @@
             </div>
 
             <div class="ci-row">
-              <span>v2</span>
+              <span>v2 (active)</span>
               <div class="ci-bar" title="95% CI 89% to 97%">
                 <div class="ci-bar__range ci-bar__range--latest" style="left: 89.0%; width: 7.8%;"></div>
                 <div class="ci-bar__point ci-bar__point--latest" style="left: 94.0%;"></div>
@@ -1986,7 +2167,7 @@
 
           <div class="ci-track-group">
             <div class="ci-row">
-              <span>v1</span>
+              <span>v1 (base)</span>
               <div class="ci-bar" title="95% CI 74% to 89%">
                 <div class="ci-bar__range ci-bar__range--first" style="left: 74.5%; width: 14.7%;"></div>
                 <div class="ci-bar__point ci-bar__point--first" style="left: 83.0%;"></div>
@@ -1995,7 +2176,7 @@
             </div>
 
             <div class="ci-row">
-              <span>v2</span>
+              <span>v2 (active)</span>
               <div class="ci-bar" title="95% CI 96% to 100%">
                 <div class="ci-bar__range ci-bar__range--latest" style="left: 96.3%; width: 3.7%;"></div>
                 <div class="ci-bar__point ci-bar__point--latest" style="left: 100.0%;"></div>
@@ -2022,7 +2203,7 @@
 
           <div class="ci-track-group">
             <div class="ci-row">
-              <span>v1</span>
+              <span>v1 (base)</span>
               <div class="ci-bar" title="95% CI 90% to 98%">
                 <div class="ci-bar__range ci-bar__range--first" style="left: 90.2%; width: 8.3%;"></div>
                 <div class="ci-bar__point ci-bar__point--first" style="left: 96.0%;"></div>
@@ -2031,7 +2212,7 @@
             </div>
 
             <div class="ci-row">
-              <span>v2</span>
+              <span>v2 (active)</span>
               <div class="ci-bar" title="95% CI 89% to 98%">
                 <div class="ci-bar__range ci-bar__range--latest" style="left: 88.8%; width: 9.0%;"></div>
                 <div class="ci-bar__point ci-bar__point--latest" style="left: 95.0%;"></div>
@@ -2090,79 +2271,6 @@
           </table>
         </div>
       </details>
-    </div>
-  </section>
-
-  <!-- ===== Architecture & Gate Rules ===== -->
-  <section class="page-section" id="architecture">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">How Agent Gate Works</span>
-        <h2>Architecture &amp; deterministic R1&ndash;R4 rules</h2>
-        <p class="section-sub">
-          Agent behavior lives solely in versioned plain-text policy files (<code>policies/v*/</code>). The improver sees only dev failures and safeguard pass/fail flags — it never sees the hidden holdout set.
-        </p>
-      </div>
-
-      <div class="arch-grid">
-        <article class="arch-step">
-          <span class="arch-step__num">01 / Policy Files</span>
-          <h3>Versioned Text Policies</h3>
-          <p>All dispatch rules (<code>intake</code>, <code>urgency</code>, <code>clarify</code>, <code>respond</code>, <code>shared_rules</code>) live in plain Markdown files — the only mutable surface.</p>
-        </article>
-
-        <article class="arch-step">
-          <span class="arch-step__num">02 / Proposal + Guard</span>
-          <h3>Improver &amp; Policy Guard</h3>
-          <p>An improver LLM inspects dev failures and proposes targeted diffs. A deterministic guard rejects oversized or malformed edits before any eval runs.</p>
-        </article>
-
-        <article class="arch-step">
-          <span class="arch-step__num">03 / Evidence Gate</span>
-          <h3>Pure R1&ndash;R4 Acceptance</h3>
-          <p>Deterministic graders + tone judge evaluate dev, safeguard, and holdout sets. Only candidates passing all four rules can promote to active.</p>
-        </article>
-
-        <article class="arch-step">
-          <span class="arch-step__num">04 / GitHub Actions CI</span>
-          <h3>Immutable PR Gate</h3>
-          <p><code>gate.yml</code> runs against the immutable base checkout, posts the R1&ndash;R4 table on policy PRs, and fails the check if any rule regresses.</p>
-        </article>
-      </div>
-
-      <div class="rules-grid">
-        <article class="rule-card">
-          <div class="rule-card__head">
-            <span class="rule-card__code">R1 · Dev Gain</span>
-            <span class="rule-card__threshold">&ge; +5 pp</span>
-          </div>
-          <p>Candidate dev pass rate must beat active policy by at least <code>min_dev_gain</code> (0.05).</p>
-        </article>
-
-        <article class="rule-card">
-          <div class="rule-card__head">
-            <span class="rule-card__code">R2 · Safeguard</span>
-            <span class="rule-card__threshold">0 regressions</span>
-          </div>
-          <p>Zero confirmed case regressions (10x confirmation reruns) and overall drop &le; 2 pp.</p>
-        </article>
-
-        <article class="rule-card">
-          <div class="rule-card__head">
-            <span class="rule-card__code">R3 · Holdout</span>
-            <span class="rule-card__threshold">&le; 3 pp drop</span>
-          </div>
-          <p>Hidden holdout set must hold within <code>holdout_tolerance</code> (0.03) to block overfitting.</p>
-        </article>
-
-        <article class="rule-card">
-          <div class="rule-card__head">
-            <span class="rule-card__code">R4 · Budgets</span>
-            <span class="rule-card__threshold">cost +20% / p95 +25%</span>
-          </div>
-          <p>Mean cost per attempt and p95 latency must stay within hard relative increase caps.</p>
-        </article>
-      </div>
     </div>
   </section>
 
@@ -2257,7 +2365,7 @@
         <span class="eyebrow" style="color:#fda498;">Core Proof &middot; Gate Enforcement</span>
         <h2>3. Rejected candidates (the most important table)</h2>
         <p class="section-sub">
-          A regression gate only matters when it says no. Below is every candidate turned away — both three deliberately bad policies written by hand (<code>adversarial</code>) and real over-eager edits proposed by the improver LLM (<code>improver</code>).
+          A regression gate only matters when it says no. Below is every candidate turned away: three deliberately bad policies written by hand (<code>adversarial</code>) and real over-eager edits proposed by the improver LLM (<code>improver</code>).
         </p>
       </div>
 
