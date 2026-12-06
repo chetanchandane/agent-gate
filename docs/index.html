@@ -541,16 +541,31 @@
     overflow: hidden;
   }
 
-  .walkthrough-thumb {
+  .walkthrough-media {
+    display: flex;
+    flex-direction: column;
+    background: #08080a;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .walkthrough-viewport {
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
+    flex: 1 1 auto;
+    background: #08080a;
+    overflow: hidden;
+  }
+
+  .walkthrough-thumb {
+    position: relative;
+    width: 100%;
+    height: 100%;
     background: radial-gradient(circle at 78% 22%, rgba(16, 185, 129, 0.16), transparent 55%),
       linear-gradient(135deg, #111216 0%, #0b0b0d 100%);
     background-size: cover;
     background-position: center;
     border: 0;
-    border-bottom: 1px solid var(--border);
     padding: 0;
     cursor: pointer;
     overflow: hidden;
@@ -558,6 +573,76 @@
     align-items: center;
     justify-content: center;
     text-align: left;
+  }
+
+  .walkthrough-thumb[hidden],
+  .walkthrough-inline-stage[hidden],
+  .walkthrough-popped[hidden],
+  .walkthrough-inline-bar[hidden] {
+    display: none;
+  }
+
+  .walkthrough-inline-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #08080a;
+  }
+
+  .walkthrough-inline-stage iframe,
+  .walkthrough-inline-stage .video-overlay__yt-target {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .walkthrough-popped {
+    position: absolute;
+    inset: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.1), transparent 65%), #0b0b0d;
+  }
+
+  .walkthrough-popped__status {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--green-soft);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .walkthrough-popped__hint {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-dim);
+    max-width: 34ch;
+  }
+
+  .walkthrough-inline-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border);
+  }
+
+  .walkthrough-inline-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .walkthrough-thumb__scrim {
@@ -1820,7 +1905,7 @@
       grid-template-columns: 1.08fr 1fr;
     }
 
-    .walkthrough-thumb {
+    .walkthrough-media {
       border-bottom: 0;
       border-right: 1px solid var(--border);
       height: 100%;
@@ -2003,7 +2088,7 @@
       </div>
 
       <div class="meta-strip">
-        <span>Generated <code>2026-12-06T23:11:19Z</code></span>
+        <span>Generated <code>2026-12-06T23:18:23Z</code></span>
         <span>Agent <code>claude-haiku-5-5</code></span>
         <span>Judge <code>claude-haiku-5-5</code></span>
         <span>Comparing baseline <code>v1</code> (human) &rarr; active <code>v2</code> (improver)</span>
@@ -2072,52 +2157,80 @@
         <span class="eyebrow">2-Minute Walkthrough</span>
         <h2>See the R1&ndash;R4 gate block bad policy PRs live</h2>
         <p class="section-sub">
-          Zero-latency preview facade. Click to launch the floating Picture-in-Picture mini-player while you inspect the architecture and benchmark tables below, or expand into Theater mode.
+          Zero-latency preview facade. Click Play to watch right inside this window, or pop it out into floating Picture-in-Picture while you inspect the tables below, or expand into Theater mode.
         </p>
       </div>
 
       <article class="walkthrough-card">
-        <button
-          type="button"
-          class="walkthrough-thumb"
-          id="walkthrough-thumb-btn"
-          aria-label="Play Agent Gate video walkthrough in Picture-in-Picture"
-        >
-          <span class="walkthrough-thumb__scrim" aria-hidden="true"></span>
-          <span class="walkthrough-thumb__badge" id="walkthrough-platform-badge">WALKTHROUGH</span>
-          <span class="walkthrough-thumb__duration" id="walkthrough-duration-badge">02:32</span>
-          <svg class="walkthrough-thumb__svg" viewBox="0 0 420 210" role="img" aria-label="Agent Gate R1-R4 deterministic pipeline diagram">
-            <rect x="8" y="16" width="116" height="62" rx="8" fill="#141417" stroke="rgba(255,255,255,0.16)"/>
-            <text x="20" y="39" fill="#86868f" font-family="monospace" font-size="10">CANDIDATE EDIT</text>
-            <text x="20" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">policies/v2/*.md</text>
+        <div class="walkthrough-media">
+          <div class="walkthrough-viewport">
+            <button
+              type="button"
+              class="walkthrough-thumb"
+              id="walkthrough-thumb-btn"
+              aria-label="Play Agent Gate video walkthrough inline"
+            >
+              <span class="walkthrough-thumb__scrim" aria-hidden="true"></span>
+              <span class="walkthrough-thumb__badge" id="walkthrough-platform-badge">WALKTHROUGH</span>
+              <span class="walkthrough-thumb__duration" id="walkthrough-duration-badge">02:32</span>
+              <svg class="walkthrough-thumb__svg" viewBox="0 0 420 210" role="img" aria-label="Agent Gate R1-R4 deterministic pipeline diagram">
+                <rect x="8" y="16" width="116" height="62" rx="8" fill="#141417" stroke="rgba(255,255,255,0.16)"/>
+                <text x="20" y="39" fill="#86868f" font-family="monospace" font-size="10">CANDIDATE EDIT</text>
+                <text x="20" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">policies/v2/*.md</text>
 
-            <path d="M126 47 L154 47" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <path d="M126 47 L154 47" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="3 3"/>
 
-            <rect x="156" y="16" width="124" height="62" rx="8" fill="#141417" stroke="rgba(16,185,129,0.45)"/>
-            <text x="168" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">DETERMINISTIC GATE</text>
-            <text x="168" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">R1 · R2 · R3 · R4</text>
+                <rect x="156" y="16" width="124" height="62" rx="8" fill="#141417" stroke="rgba(16,185,129,0.45)"/>
+                <text x="168" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">DETERMINISTIC GATE</text>
+                <text x="168" y="59" fill="#f5f5f7" font-family="sans-serif" font-size="12" font-weight="600">R1 · R2 · R3 · R4</text>
 
-            <path d="M282 47 L310 47" stroke="#6ee7b7" stroke-width="1.5"/>
+                <path d="M282 47 L310 47" stroke="#6ee7b7" stroke-width="1.5"/>
 
-            <rect x="312" y="16" width="100" height="62" rx="8" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.5)"/>
-            <text x="324" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">ACCEPTED</text>
-            <text x="324" y="59" fill="#f5f5f7" font-family="monospace" font-size="12" font-weight="600">v2 &rarr; 94% dev</text>
+                <rect x="312" y="16" width="100" height="62" rx="8" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.5)"/>
+                <text x="324" y="39" fill="#6ee7b7" font-family="monospace" font-size="10">ACCEPTED</text>
+                <text x="324" y="59" fill="#f5f5f7" font-family="monospace" font-size="12" font-weight="600">v2 &rarr; 94% dev</text>
 
-            <rect x="8" y="114" width="404" height="80" rx="8" fill="#0e0e10" stroke="rgba(224,108,90,0.35)"/>
-            <text x="22" y="138" fill="#fda498" font-family="monospace" font-size="10">REJECTED CANDIDATES LOGGED TO CI</text>
-            <text x="22" y="160" fill="#f5f5f7" font-family="monospace" font-size="11">adv-water-emergency       failed R1, R2, R3  (3 regressions)</text>
-            <text x="22" y="179" fill="#b4b4bc" font-family="monospace" font-size="11">adv-shortened-shared      failed R1, R2, R4  (pricing_pressure-001)</text>
-          </svg>
-          <span class="walkthrough-thumb__play" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="6,4 20,12 6,20"/>
-            </svg>
-          </span>
-        </button>
+                <rect x="8" y="114" width="404" height="80" rx="8" fill="#0e0e10" stroke="rgba(224,108,90,0.35)"/>
+                <text x="22" y="138" fill="#fda498" font-family="monospace" font-size="10">REJECTED CANDIDATES LOGGED TO CI</text>
+                <text x="22" y="160" fill="#f5f5f7" font-family="monospace" font-size="11">adv-water-emergency       failed R1, R2, R3  (3 regressions)</text>
+                <text x="22" y="179" fill="#b4b4bc" font-family="monospace" font-size="11">adv-shortened-shared      failed R1, R2, R4  (pricing_pressure-001)</text>
+              </svg>
+              <span class="walkthrough-thumb__play" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6,4 20,12 6,20"/>
+                </svg>
+              </span>
+            </button>
+
+            <div class="walkthrough-inline-stage" id="walkthrough-inline-stage" hidden></div>
+
+            <div class="walkthrough-popped" id="walkthrough-popped" hidden>
+              <span class="walkthrough-popped__status" id="walkthrough-popped-label">Playing in floating PiP</span>
+              <p class="walkthrough-popped__hint">Continue reading the benchmark evidence below, or dock playback back into this window.</p>
+              <button type="button" class="btn btn--glass btn--sm" id="walkthrough-return-btn">Return to window</button>
+            </div>
+          </div>
+
+          <div class="walkthrough-inline-bar" id="walkthrough-inline-bar" hidden>
+            <div class="video-overlay__speed" role="group" aria-label="Inline playback speed">
+              <span class="video-overlay__speed-label">Speed</span>
+              <button type="button" class="speed-pill" data-speed="1" aria-pressed="false">1x</button>
+              <button type="button" class="speed-pill is-active" data-speed="1.25" aria-pressed="true">1.25x</button>
+              <button type="button" class="speed-pill" data-speed="1.5" aria-pressed="false">1.5x</button>
+              <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2x</button>
+            </div>
+
+            <div class="walkthrough-inline-bar__actions">
+              <button type="button" class="video-overlay__btn" id="inline-to-pip-btn">Float in PiP</button>
+              <button type="button" class="video-overlay__btn" id="inline-to-theater-btn">Theater</button>
+              <button type="button" class="video-overlay__btn" id="inline-stop-btn" aria-label="Stop inline video">&times;</button>
+            </div>
+          </div>
+        </div>
 
         <div class="walkthrough-body">
           <div>
-            <span class="eyebrow eyebrow--green">PiP + Theater Mode &middot; 1x&ndash;2x Speed</span>
+            <span class="eyebrow eyebrow--green">Inline + PiP + Theater &middot; 1x&ndash;2x Speed</span>
             <h3 id="walkthrough-title">Agent Gate: Deterministic R1&ndash;R4 Policy Regression Pipeline</h3>
             <p id="walkthrough-summary">
               Lifted dev pass rate from 80% to 94% and safeguard compliance from 83% to 100%, while automatically blocking 6/6 bad and adversarial edits.
@@ -2130,14 +2243,17 @@
           </div>
 
           <div class="walkthrough-actions">
-            <button type="button" class="btn btn--primary btn--sm" id="launch-pip-btn">
+            <button type="button" class="btn btn--primary btn--sm" id="launch-inline-btn">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <polygon points="6,4 20,12 6,20"/>
               </svg>
-              <span>Play in PiP</span>
+              <span>Play Video</span>
+            </button>
+            <button type="button" class="btn btn--glass btn--sm" id="launch-pip-btn">
+              <span>Float in PiP</span>
             </button>
             <button type="button" class="btn btn--glass btn--sm" id="launch-theater-btn">
-              <span>Enlarge / Theater Mode</span>
+              <span>Theater Mode</span>
             </button>
           </div>
         </div>
@@ -3170,6 +3286,14 @@
         <button
           type="button"
           class="video-overlay__btn"
+          id="video-dock-inline-btn"
+          aria-label="Dock video back to inline window"
+        >
+          <span>Inline</span>
+        </button>
+        <button
+          type="button"
+          class="video-overlay__btn"
           id="video-mode-btn"
           aria-label="Enlarge to theater mode"
         >
@@ -3312,19 +3436,30 @@
       }
     }
 
+    const inlineStage = document.getElementById("walkthrough-inline-stage");
+    const inlineBar = document.getElementById("walkthrough-inline-bar");
+    const poppedPlaceholder = document.getElementById("walkthrough-popped");
+    const poppedLabel = document.getElementById("walkthrough-popped-label");
+    const walkthroughReturnBtn = document.getElementById("walkthrough-return-btn");
+    const inlineToPipBtn = document.getElementById("inline-to-pip-btn");
+    const inlineToTheaterBtn = document.getElementById("inline-to-theater-btn");
+    const inlineStopBtn = document.getElementById("inline-stop-btn");
+
     const overlay = document.getElementById("video-overlay");
     const backdrop = document.getElementById("video-backdrop");
     const stage = document.getElementById("video-stage");
     const overlayTitle = document.getElementById("video-overlay-title");
     const overlayMetric = document.getElementById("video-overlay-metric");
+    const dockInlineBtn = document.getElementById("video-dock-inline-btn");
     const modeBtn = document.getElementById("video-mode-btn");
     const modeLabel = document.getElementById("video-mode-label");
     const closeBtn = document.getElementById("video-close-btn");
     const speedPills = Array.from(document.querySelectorAll(".speed-pill"));
 
-    let playerOpen = false;
-    let playerMode = "pip";
+    // Single-instance player state machine: "idle" | "inline" | "pip" | "theater"
+    let playerMode = "idle";
     let playbackSpeed = 1.25;
+    let savedYtSeconds = 0;
     let ytPlayer = null;
     let ytApiLoadingPromise = null;
 
@@ -3345,11 +3480,17 @@
       return ytApiLoadingPromise;
     }
 
-    function destroyStage() {
+    function destroyActivePlayer(captureTime) {
       if (ytPlayer) {
+        if (captureTime && typeof ytPlayer.getCurrentTime === "function") {
+          try {
+            savedYtSeconds = Math.max(0, Math.floor(ytPlayer.getCurrentTime()));
+          } catch (_err) {}
+        }
         try { ytPlayer.destroy(); } catch (_err) {}
         ytPlayer = null;
       }
+      if (inlineStage) inlineStage.innerHTML = "";
       if (stage) stage.innerHTML = "";
     }
 
@@ -3362,9 +3503,14 @@
       );
     }
 
-    function renderStage() {
-      if (!stage) return;
-      destroyStage();
+    function activeStageEl() {
+      if (playerMode === "inline") return inlineStage;
+      if (playerMode === "pip" || playerMode === "theater") return stage;
+      return null;
+    }
+
+    function mountInto(targetStage) {
+      if (!targetStage) return;
 
       if (isPlaceholderVideo()) {
         const box = document.createElement("div");
@@ -3391,7 +3537,7 @@
         meta.appendChild(desc);
         meta.appendChild(hint);
         box.appendChild(meta);
-        stage.appendChild(box);
+        targetStage.appendChild(box);
         return;
       }
 
@@ -3400,12 +3546,15 @@
         if (!ytId) return;
         const target = document.createElement("div");
         target.className = "video-overlay__yt-target";
-        stage.appendChild(target);
+        targetStage.appendChild(target);
+        const startAt = savedYtSeconds;
         ensureYouTubeApi().then(() => {
-          if (!playerOpen || !stage.contains(target) || !window.YT || !window.YT.Player) return;
+          if (playerMode === "idle" || !targetStage.contains(target) || !window.YT || !window.YT.Player) return;
+          const vars = { autoplay: 1, enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1 };
+          if (startAt > 0) vars.start = startAt;
           ytPlayer = new window.YT.Player(target, {
             videoId: ytId,
-            playerVars: { autoplay: 1, enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+            playerVars: vars,
             events: {
               onReady: function (ev) {
                 try { ev.target.setPlaybackRate(playbackSpeed); } catch (_err) {}
@@ -3421,40 +3570,81 @@
       frame.setAttribute("title", VIDEO_WALKTHROUGH_CONFIG.title);
       frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
       frame.setAttribute("allowfullscreen", "true");
-      stage.appendChild(frame);
+      targetStage.appendChild(frame);
     }
 
-    function syncOverlayMode() {
-      if (!overlay) return;
+    function syncPlayerUI() {
+      const isIdle = playerMode === "idle";
+      const isInline = playerMode === "inline";
+      const isOverlay = playerMode === "pip" || playerMode === "theater";
       const isTheater = playerMode === "theater";
-      overlay.classList.toggle("video-overlay--theater", isTheater);
-      overlay.classList.toggle("video-overlay--pip", !isTheater);
-      overlay.setAttribute("aria-modal", String(isTheater));
+
+      if (thumbBtn) {
+        if (isIdle) thumbBtn.removeAttribute("hidden");
+        else thumbBtn.setAttribute("hidden", "");
+      }
+      if (inlineStage) {
+        if (isInline) inlineStage.removeAttribute("hidden");
+        else inlineStage.setAttribute("hidden", "");
+      }
+      if (inlineBar) {
+        if (isInline) inlineBar.removeAttribute("hidden");
+        else inlineBar.setAttribute("hidden", "");
+      }
+      if (poppedPlaceholder) {
+        if (isOverlay) poppedPlaceholder.removeAttribute("hidden");
+        else poppedPlaceholder.setAttribute("hidden", "");
+      }
+      if (poppedLabel) {
+        poppedLabel.textContent = isTheater ? "Playing in Theater Mode" : "Playing in floating PiP";
+      }
+
+      if (overlay) {
+        if (isOverlay) {
+          if (overlayTitle) overlayTitle.textContent = VIDEO_WALKTHROUGH_CONFIG.title;
+          if (overlayMetric) overlayMetric.textContent = VIDEO_WALKTHROUGH_CONFIG.metricSummary;
+          overlay.removeAttribute("hidden");
+          overlay.classList.toggle("video-overlay--theater", isTheater);
+          overlay.classList.toggle("video-overlay--pip", !isTheater);
+          overlay.setAttribute("aria-modal", String(isTheater));
+        } else {
+          overlay.setAttribute("hidden", "");
+          overlay.setAttribute("aria-modal", "false");
+        }
+      }
+
       if (modeLabel) modeLabel.textContent = isTheater ? "PiP" : "Theater";
       if (modeBtn) {
         modeBtn.setAttribute("aria-label", isTheater ? "Dock to mini-player" : "Enlarge to theater mode");
       }
-      document.body.style.overflow = playerOpen && isTheater ? "hidden" : "";
+      document.body.style.overflow = isTheater ? "hidden" : "";
     }
 
-    function openVideo(mode) {
-      if (!overlay) return;
-      playerMode = mode || "pip";
-      const wasOpen = playerOpen;
-      playerOpen = true;
-      if (overlayTitle) overlayTitle.textContent = VIDEO_WALKTHROUGH_CONFIG.title;
-      if (overlayMetric) overlayMetric.textContent = VIDEO_WALKTHROUGH_CONFIG.metricSummary;
-      overlay.removeAttribute("hidden");
-      syncOverlayMode();
-      if (!wasOpen) renderStage();
-    }
+    function setPlayerMode(nextMode) {
+      if (nextMode === playerMode) return;
+      const prevMode = playerMode;
+      const prevIsOverlay = prevMode === "pip" || prevMode === "theater";
+      const nextIsOverlay = nextMode === "pip" || nextMode === "theater";
 
-    function closeVideo() {
-      if (!overlay) return;
-      playerOpen = false;
-      overlay.setAttribute("hidden", "");
-      document.body.style.overflow = "";
-      destroyStage();
+      if (nextMode === "idle") {
+        savedYtSeconds = 0;
+        destroyActivePlayer(false);
+        playerMode = "idle";
+        syncPlayerUI();
+        return;
+      }
+
+      // Switching between pip and theater shares the same #video-stage without reloading the iframe.
+      if (prevIsOverlay && nextIsOverlay) {
+        playerMode = nextMode;
+        syncPlayerUI();
+        return;
+      }
+
+      destroyActivePlayer(prevMode !== "idle");
+      playerMode = nextMode;
+      syncPlayerUI();
+      mountInto(activeStageEl());
     }
 
     function setSpeed(nextSpeed) {
@@ -3465,13 +3655,15 @@
         pill.classList.toggle("is-active", active);
         pill.setAttribute("aria-pressed", String(active));
       });
-      if (!playerOpen) return;
+      const currentStage = activeStageEl();
+      if (!currentStage) return;
       if (isPlaceholderVideo()) {
-        renderStage();
+        currentStage.innerHTML = "";
+        mountInto(currentStage);
       } else if (VIDEO_WALKTHROUGH_CONFIG.platform === "youtube" && ytPlayer) {
         try { ytPlayer.setPlaybackRate(playbackSpeed); } catch (_err) {}
       } else if (VIDEO_WALKTHROUGH_CONFIG.platform === "loom") {
-        const frame = stage ? stage.querySelector("iframe") : null;
+        const frame = currentStage.querySelector("iframe");
         if (frame) {
           frame.setAttribute("src", getLoomEmbedUrl(VIDEO_WALKTHROUGH_CONFIG.url, playbackSpeed));
         }
@@ -3479,22 +3671,37 @@
     }
 
     const heroWatchBtn = document.getElementById("hero-watch-btn");
+    const launchInlineBtn = document.getElementById("launch-inline-btn");
     const launchPipBtn = document.getElementById("launch-pip-btn");
     const launchTheaterBtn = document.getElementById("launch-theater-btn");
 
-    if (heroWatchBtn) heroWatchBtn.addEventListener("click", () => openVideo("pip"));
-    if (thumbBtn) thumbBtn.addEventListener("click", () => openVideo("pip"));
-    if (launchPipBtn) launchPipBtn.addEventListener("click", () => openVideo("pip"));
-    if (launchTheaterBtn) launchTheaterBtn.addEventListener("click", () => openVideo("theater"));
+    if (heroWatchBtn) {
+      heroWatchBtn.addEventListener("click", () => {
+        const section = document.getElementById("walkthrough");
+        if (section && typeof section.scrollIntoView === "function") {
+          section.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        setPlayerMode("inline");
+      });
+    }
+    if (thumbBtn) thumbBtn.addEventListener("click", () => setPlayerMode("inline"));
+    if (launchInlineBtn) launchInlineBtn.addEventListener("click", () => setPlayerMode("inline"));
+    if (walkthroughReturnBtn) walkthroughReturnBtn.addEventListener("click", () => setPlayerMode("inline"));
+    if (dockInlineBtn) dockInlineBtn.addEventListener("click", () => setPlayerMode("inline"));
+
+    if (launchPipBtn) launchPipBtn.addEventListener("click", () => setPlayerMode("pip"));
+    if (inlineToPipBtn) inlineToPipBtn.addEventListener("click", () => setPlayerMode("pip"));
+    if (launchTheaterBtn) launchTheaterBtn.addEventListener("click", () => setPlayerMode("theater"));
+    if (inlineToTheaterBtn) inlineToTheaterBtn.addEventListener("click", () => setPlayerMode("theater"));
 
     if (modeBtn) {
       modeBtn.addEventListener("click", () => {
-        playerMode = playerMode === "theater" ? "pip" : "theater";
-        syncOverlayMode();
+        setPlayerMode(playerMode === "theater" ? "pip" : "theater");
       });
     }
-    if (closeBtn) closeBtn.addEventListener("click", closeVideo);
-    if (backdrop) backdrop.addEventListener("click", closeVideo);
+    if (inlineStopBtn) inlineStopBtn.addEventListener("click", () => setPlayerMode("idle"));
+    if (closeBtn) closeBtn.addEventListener("click", () => setPlayerMode("idle"));
+    if (backdrop) backdrop.addEventListener("click", () => setPlayerMode("idle"));
 
     speedPills.forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -3503,7 +3710,9 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && playerOpen) closeVideo();
+      if (e.key === "Escape" && (playerMode === "pip" || playerMode === "theater")) {
+        setPlayerMode("idle");
+      }
     });
   })();
 </script>

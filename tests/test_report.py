@@ -189,6 +189,8 @@ def test_render_html_is_single_file_with_svg_bars() -> None:
     assert "https://github.com/chetanchandane/agent-gate" in html
     assert "VIDEO_WALKTHROUGH_CONFIG" in html
     assert "video-overlay--pip" in html
+    assert "walkthrough-inline-stage" in html
+    assert "launch-pip-btn" in html
     assert "\u2014" not in html and "&mdash;" not in html
     assert html.index('id="architecture"') < html.index('id="benchmarks"')
     assert html.index("policy-compare-strip") < html.index("kpi-grid")
