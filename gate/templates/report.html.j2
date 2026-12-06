@@ -1193,9 +1193,25 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 18px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .info-card__top {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .info-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .info-card__kicker {
@@ -1211,6 +1227,7 @@
     font-size: 1.55rem;
     font-weight: 600;
     color: var(--text);
+    font-variant-numeric: tabular-nums;
   }
 
   .info-card p {
@@ -1220,42 +1237,138 @@
     line-height: 1.5;
   }
 
+  .lat-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 0.71rem;
+    color: var(--muted);
+  }
+
+  .lat-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lat-legend__swatch {
+    width: 10px;
+    height: 8px;
+    border-radius: 3px;
+  }
+
   .lat-bars {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 2px;
   }
 
-  .lat-bar-item {
+  .lat-row-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 7px;
+  }
+
+  .lat-row-box--latest {
+    border-color: var(--status-green-border);
   }
 
   .lat-bar-item__head {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     color: var(--text-dim);
   }
 
+  .lat-bar-item__vals {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
   .lat-meter {
-    height: 8px;
+    position: relative;
+    height: 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     overflow: hidden;
   }
 
-  .lat-meter__fill {
-    height: 100%;
+  .lat-meter__tail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
     border-radius: 999px;
-    background: #7b8494;
+    background: rgba(148, 163, 184, 0.35);
   }
 
-  .lat-meter__fill--latest {
+  .lat-meter__tail--latest {
+    background: rgba(16, 185, 129, 0.32);
+  }
+
+  .lat-meter__median {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: #94a3b8;
+    border-right: 2px solid #f5f5f7;
+  }
+
+  .lat-meter__median--latest {
     background: var(--status-green);
+    border-right: 2px solid #ecfdf5;
+  }
+
+  .card-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .card-stat-strip--three {
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  }
+
+  .card-stat__label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .card-stat__val {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-stat__val--green {
+    color: var(--green-soft);
   }
 
   /* ===== Flaky Cases & Limitations ===== */
@@ -2497,37 +2610,135 @@
 
       <div class="cost-grid">
         <article class="info-card">
-          <span class="info-card__kicker">Run Cache Agent Spend</span>
-          <div class="info-card__big num">
+          <div class="info-card__top">
+            <div class="info-card__head">
+              <span class="info-card__kicker">Run Cache Agent Spend</span>
+              <span class="pill pill--green num">Cache Reused</span>
+            </div>
+            <div class="info-card__big num">
+              {% if data.cost.recorded_usd is not none %}
+                {{ data.cost.recorded_usd | usd }}
+              {% else %}
+                {{ data.cost.total_usd | usd }}
+              {% endif %}
+            </div>
             {% if data.cost.recorded_usd is not none %}
-              {{ data.cost.recorded_usd | usd }}
-            {% else %}
-              {{ data.cost.total_usd | usd }}
+            <p>Agent spend recorded in the run cache: {{ data.cost.recorded_usd | usd }}{% if not data.cost.recorded_known %} (some costs unknown, so this is a lower bound){% endif %} over {{ '{:,}'.format(data.cost.recorded_attempts) }} attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
             {% endif %}
+            <p>This report command spent {{ data.cost.total_usd | usd }}{% if not data.cost.cost_known %} (pricing unknown, estimated){% endif %}.</p>
           </div>
-          {% if data.cost.recorded_usd is not none %}
-          <p>Agent spend recorded in the run cache: {{ data.cost.recorded_usd | usd }}{% if not data.cost.recorded_known %} (some costs unknown, so this is a lower bound){% endif %} over {{ '{:,}'.format(data.cost.recorded_attempts) }} attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
-          {% endif %}
-          <p>This report command spent {{ data.cost.total_usd | usd }}{% if not data.cost.cost_known %} (pricing unknown, estimated){% endif %}.</p>
+
+          <div class="card-stat-strip">
+            <div>
+              <span class="card-stat__label">Cached Attempts</span>
+              <span class="card-stat__val">
+                {% if data.cost.recorded_usd is not none %}
+                  {{ '{:,}'.format(data.cost.recorded_attempts) }}
+                {% else %}
+                  n/a
+                {% endif %}
+              </span>
+            </div>
+            <div>
+              <span class="card-stat__label">Report Command</span>
+              <span class="card-stat__val card-stat__val--green">{{ data.cost.total_usd | usd }}</span>
+            </div>
+          </div>
         </article>
 
         {% if data.cost.per_version_latency %}
         {% set max_p95 = (data.cost.per_version_latency | map(attribute='p95_ms') | max) %}
+        {% set lat_first = data.cost.per_version_latency[0] %}
+        {% set lat_last = data.cost.per_version_latency[-1] %}
+        {% set has_lat_delta = (data.cost.per_version_latency | length) >= 2 %}
+        {% set p95_pct_delta = (((lat_last.p95_ms - lat_first.p95_ms) / lat_first.p95_ms * 100) | round(0) | int) if (has_lat_delta and lat_first.p95_ms > 0) else 0 %}
+        {% set p50_pct_delta = (((lat_last.p50_ms - lat_first.p50_ms) / lat_first.p50_ms * 100) | round(0) | int) if (has_lat_delta and lat_first.p50_ms > 0) else 0 %}
         <article class="info-card">
-          <span class="info-card__kicker">p95 Latency Across Versions</span>
-          <div class="lat-bars">
-            {% for lat in data.cost.per_version_latency %}
-            {% set pct_w = ((lat.p95_ms / max_p95) * 100) | round(1) if max_p95 > 0 else 0 %}
-            <div class="lat-bar-item">
-              <div class="lat-bar-item__head">
-                <span><code>{{ lat.version }}</code> &middot; p50 {{ lat.p50_ms | ms }}</span>
-                <strong>p95 {{ lat.p95_ms | ms }}</strong>
-              </div>
-              <div class="lat-meter">
-                <div class="lat-meter__fill{% if loop.last %} lat-meter__fill--latest{% endif %}" style="width: {{ pct_w }}%;"></div>
-              </div>
+          <div class="info-card__top">
+            <div class="info-card__head">
+              <span class="info-card__kicker">Latency Across Versions (R4 Budget)</span>
+              {% if has_lat_delta and lat_first.p95_ms > 0 %}
+                <span class="pill {% if p95_pct_delta <= 0 %}pill--green{% elif p95_pct_delta <= 25 %}{% else %}pill--warm{% endif %} num">
+                  {% if p95_pct_delta > 0 %}+{% endif %}{{ p95_pct_delta }}% p95
+                </span>
+              {% else %}
+                <span class="pill num">Within R4 cap</span>
+              {% endif %}
             </div>
-            {% endfor %}
+
+            <div class="info-card__big num">
+              {% if has_lat_delta %}
+                {{ "%.1f"|format(lat_first.p95_ms / 1000) }}s &rarr; {{ "%.1f"|format(lat_last.p95_ms / 1000) }}s p95
+              {% else %}
+                {{ "%.2f"|format(lat_last.p95_ms / 1000) }}s p95
+              {% endif %}
+            </div>
+
+            <div class="lat-legend">
+              <span class="lat-legend__item">
+                <span class="lat-legend__swatch" style="background:var(--status-green);"></span>
+                <span>Median (p50)</span>
+              </span>
+              <span class="lat-legend__item">
+                <span class="lat-legend__swatch" style="background:rgba(16,185,129,0.32);"></span>
+                <span>Tail (p95)</span>
+              </span>
+            </div>
+
+            <div class="lat-bars">
+              {% for lat in data.cost.per_version_latency %}
+              {% set p95_w = ((lat.p95_ms / max_p95) * 100) | round(1) if max_p95 > 0 else 0 %}
+              {% set p50_w = ((lat.p50_ms / max_p95) * 100) | round(1) if max_p95 > 0 else 0 %}
+              <div class="lat-row-box{% if loop.last %} lat-row-box--latest{% endif %}">
+                <div class="lat-bar-item__head">
+                  <span>
+                    <code>{{ lat.version }}</code>
+                    {% if lat.version == data.first_version %}(base){% elif lat.version == data.latest_version %}(active){% endif %}
+                  </span>
+                  <span class="lat-bar-item__vals">
+                    <span>p50 {{ "%.1f"|format(lat.p50_ms / 1000) }}s ({{ lat.p50_ms | ms }})</span>
+                    <strong style="color:var(--text);">p95 {{ "%.1f"|format(lat.p95_ms / 1000) }}s ({{ lat.p95_ms | ms }})</strong>
+                  </span>
+                </div>
+                <div class="lat-meter" title="{{ lat.version }}: p50 {{ lat.p50_ms | ms }}, p95 {{ lat.p95_ms | ms }}">
+                  <div class="lat-meter__tail{% if loop.last %} lat-meter__tail--latest{% endif %}" style="width: {{ p95_w }}%;"></div>
+                  <div class="lat-meter__median{% if loop.last %} lat-meter__median--latest{% endif %}" style="width: {{ p50_w }}%;"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="card-stat-strip card-stat-strip--three">
+            {% if has_lat_delta %}
+            {% set p50_diff = (lat_last.p50_ms - lat_first.p50_ms) | round(0) | int %}
+            {% set p95_diff = (lat_last.p95_ms - lat_first.p95_ms) | round(0) | int %}
+            <div>
+              <span class="card-stat__label">p50 Shift</span>
+              <span class="card-stat__val">{% if p50_diff > 0 %}+{% endif %}{{ p50_diff }} ms ({% if p50_pct_delta > 0 %}+{% endif %}{{ p50_pct_delta }}%)</span>
+            </div>
+            <div>
+              <span class="card-stat__label">p95 Shift</span>
+              <span class="card-stat__val{% if p95_diff <= 0 %} card-stat__val--green{% endif %}">{% if p95_diff > 0 %}+{% endif %}{{ p95_diff }} ms ({% if p95_pct_delta > 0 %}+{% endif %}{{ p95_pct_delta }}%)</span>
+            </div>
+            <div>
+              <span class="card-stat__label">R4 Tail Cap</span>
+              <span class="card-stat__val{% if p95_pct_delta <= 25 %} card-stat__val--green{% endif %}">+25% max</span>
+            </div>
+            {% else %}
+            <div>
+              <span class="card-stat__label">Median (p50)</span>
+              <span class="card-stat__val">{{ lat_last.p50_ms | ms }}</span>
+            </div>
+            <div>
+              <span class="card-stat__label">Tail (p95)</span>
+              <span class="card-stat__val">{{ lat_last.p95_ms | ms }}</span>
+            </div>
+            <div>
+              <span class="card-stat__label">R4 Tail Cap</span>
+              <span class="card-stat__val card-stat__val--green">+25% max</span>
+            </div>
+            {% endif %}
           </div>
         </article>
         {% endif %}

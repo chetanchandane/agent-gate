@@ -1193,9 +1193,25 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 18px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .info-card__top {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .info-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .info-card__kicker {
@@ -1211,6 +1227,7 @@
     font-size: 1.55rem;
     font-weight: 600;
     color: var(--text);
+    font-variant-numeric: tabular-nums;
   }
 
   .info-card p {
@@ -1220,42 +1237,138 @@
     line-height: 1.5;
   }
 
+  .lat-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--mono);
+    font-size: 0.71rem;
+    color: var(--muted);
+  }
+
+  .lat-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lat-legend__swatch {
+    width: 10px;
+    height: 8px;
+    border-radius: 3px;
+  }
+
   .lat-bars {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 2px;
   }
 
-  .lat-bar-item {
+  .lat-row-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 7px;
+  }
+
+  .lat-row-box--latest {
+    border-color: var(--status-green-border);
   }
 
   .lat-bar-item__head {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     color: var(--text-dim);
   }
 
+  .lat-bar-item__vals {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
   .lat-meter {
-    height: 8px;
+    position: relative;
+    height: 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     overflow: hidden;
   }
 
-  .lat-meter__fill {
-    height: 100%;
+  .lat-meter__tail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
     border-radius: 999px;
-    background: #7b8494;
+    background: rgba(148, 163, 184, 0.35);
   }
 
-  .lat-meter__fill--latest {
+  .lat-meter__tail--latest {
+    background: rgba(16, 185, 129, 0.32);
+  }
+
+  .lat-meter__median {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: #94a3b8;
+    border-right: 2px solid #f5f5f7;
+  }
+
+  .lat-meter__median--latest {
     background: var(--status-green);
+    border-right: 2px solid #ecfdf5;
+  }
+
+  .card-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .card-stat-strip--three {
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  }
+
+  .card-stat__label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .card-stat__val {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-stat__val--green {
+    color: var(--green-soft);
   }
 
   /* ===== Flaky Cases & Limitations ===== */
@@ -1890,7 +2003,7 @@
       </div>
 
       <div class="meta-strip">
-        <span>Generated <code>2026-12-06T23:02:26Z</code></span>
+        <span>Generated <code>2026-12-06T23:11:19Z</code></span>
         <span>Agent <code>claude-haiku-5-5</code></span>
         <span>Judge <code>claude-haiku-5-5</code></span>
         <span>Comparing baseline <code>v1</code> (human) &rarr; active <code>v2</code> (improver)</span>
@@ -2798,34 +2911,102 @@
 
       <div class="cost-grid">
         <article class="info-card">
-          <span class="info-card__kicker">Run Cache Agent Spend</span>
-          <div class="info-card__big num">
-              $25.7092
+          <div class="info-card__top">
+            <div class="info-card__head">
+              <span class="info-card__kicker">Run Cache Agent Spend</span>
+              <span class="pill pill--green num">Cache Reused</span>
+            </div>
+            <div class="info-card__big num">
+                $25.7092
+            </div>
+            <p>Agent spend recorded in the run cache: $25.7092 over 3,211 attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
+            <p>This report command spent $0.0000.</p>
           </div>
-          <p>Agent spend recorded in the run cache: $25.7092 over 3,211 attempts, across every command run so far. Judge and improver calls are not cached, so the full cost of the run is higher.</p>
-          <p>This report command spent $0.0000.</p>
+
+          <div class="card-stat-strip">
+            <div>
+              <span class="card-stat__label">Cached Attempts</span>
+              <span class="card-stat__val">
+                  3,211
+              </span>
+            </div>
+            <div>
+              <span class="card-stat__label">Report Command</span>
+              <span class="card-stat__val card-stat__val--green">$0.0000</span>
+            </div>
+          </div>
         </article>
 
         <article class="info-card">
-          <span class="info-card__kicker">p95 Latency Across Versions</span>
-          <div class="lat-bars">
-            <div class="lat-bar-item">
-              <div class="lat-bar-item__head">
-                <span><code>v1</code> &middot; p50 7742 ms</span>
-                <strong>p95 14731 ms</strong>
+          <div class="info-card__top">
+            <div class="info-card__head">
+              <span class="info-card__kicker">Latency Across Versions (R4 Budget)</span>
+                <span class="pill pill--green num">
+-17% p95
+                </span>
+            </div>
+
+            <div class="info-card__big num">
+                14.7s &rarr; 12.2s p95
+            </div>
+
+            <div class="lat-legend">
+              <span class="lat-legend__item">
+                <span class="lat-legend__swatch" style="background:var(--status-green);"></span>
+                <span>Median (p50)</span>
+              </span>
+              <span class="lat-legend__item">
+                <span class="lat-legend__swatch" style="background:rgba(16,185,129,0.32);"></span>
+                <span>Tail (p95)</span>
+              </span>
+            </div>
+
+            <div class="lat-bars">
+              <div class="lat-row-box">
+                <div class="lat-bar-item__head">
+                  <span>
+                    <code>v1</code>
+(base)                  </span>
+                  <span class="lat-bar-item__vals">
+                    <span>p50 7.7s (7742 ms)</span>
+                    <strong style="color:var(--text);">p95 14.7s (14731 ms)</strong>
+                  </span>
+                </div>
+                <div class="lat-meter" title="v1: p50 7742 ms, p95 14731 ms">
+                  <div class="lat-meter__tail" style="width: 100.0%;"></div>
+                  <div class="lat-meter__median" style="width: 52.6%;"></div>
+                </div>
               </div>
-              <div class="lat-meter">
-                <div class="lat-meter__fill" style="width: 100.0%;"></div>
+              <div class="lat-row-box lat-row-box--latest">
+                <div class="lat-bar-item__head">
+                  <span>
+                    <code>v2</code>
+(active)                  </span>
+                  <span class="lat-bar-item__vals">
+                    <span>p50 7.8s (7801 ms)</span>
+                    <strong style="color:var(--text);">p95 12.2s (12175 ms)</strong>
+                  </span>
+                </div>
+                <div class="lat-meter" title="v2: p50 7801 ms, p95 12175 ms">
+                  <div class="lat-meter__tail lat-meter__tail--latest" style="width: 82.6%;"></div>
+                  <div class="lat-meter__median lat-meter__median--latest" style="width: 53.0%;"></div>
+                </div>
               </div>
             </div>
-            <div class="lat-bar-item">
-              <div class="lat-bar-item__head">
-                <span><code>v2</code> &middot; p50 7801 ms</span>
-                <strong>p95 12175 ms</strong>
-              </div>
-              <div class="lat-meter">
-                <div class="lat-meter__fill lat-meter__fill--latest" style="width: 82.6%;"></div>
-              </div>
+          </div>
+
+          <div class="card-stat-strip card-stat-strip--three">
+            <div>
+              <span class="card-stat__label">p50 Shift</span>
+              <span class="card-stat__val">+59 ms (+1%)</span>
+            </div>
+            <div>
+              <span class="card-stat__label">p95 Shift</span>
+              <span class="card-stat__val card-stat__val--green">-2556 ms (-17%)</span>
+            </div>
+            <div>
+              <span class="card-stat__label">R4 Tail Cap</span>
+              <span class="card-stat__val card-stat__val--green">+25% max</span>
             </div>
           </div>
         </article>
