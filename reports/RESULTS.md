@@ -1,6 +1,6 @@
 # agent-gate results
 
-Generated 2026-12-06T23:18:23Z. Agent model `claude-haiku-5-5`,
+Generated 2026-12-08T04:18:33Z. Agent model `claude-haiku-5-5`,
 judge model `claude-haiku-5-5`. First policy `v1`,
 latest policy `v2`.
 

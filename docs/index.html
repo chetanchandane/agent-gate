@@ -2088,7 +2088,7 @@
       </div>
 
       <div class="meta-strip">
-        <span>Generated <code>2026-12-06T23:18:23Z</code></span>
+        <span>Generated <code>2026-12-08T04:18:33Z</code></span>
         <span>Agent <code>claude-haiku-5-5</code></span>
         <span>Judge <code>claude-haiku-5-5</code></span>
         <span>Comparing baseline <code>v1</code> (human) &rarr; active <code>v2</code> (improver)</span>
@@ -3326,16 +3326,14 @@
 </div>
 
 <script>
-  // TODO: Replace with Loom/YT walkthrough URL
   const VIDEO_WALKTHROUGH_CONFIG = {
     title: "Agent Gate: Deterministic R1-R4 Policy Regression Pipeline",
     duration: "02:32",
     metricSummary: "Lifted dev pass rate 80% -> 94%, safeguard 83% -> 100%, and blocked 6/6 bad & adversarial policy edits.",
-    platform: "loom", // "loom" or "youtube"
-    // TODO: Replace with Loom/YT walkthrough URL (e.g. "https://www.loom.com/share/your-id" or "https://youtu.be/your-id")
-    url: "https://www.loom.com/embed/placeholder-agent-gate-walkthrough",
-    thumbnailUrl: "", // Optional image URL; empty uses the instant architectural SVG facade
-    isPlaceholder: true // Set to false once you replace `url` with your real Loom or YouTube link
+    platform: "youtube", // "loom" or "youtube"
+    url: "https://youtu.be/VXt3k7bdNls",
+    thumbnailUrl: "", // Empty auto-resolves the YouTube hqdefault thumbnail
+    isPlaceholder: false
   };
 
   (function () {
@@ -3433,6 +3431,8 @@
       const resolvedThumb = cfgThumb || (ytThumbId ? "https://i.ytimg.com/vi/" + ytThumbId + "/hqdefault.jpg" : "");
       if (resolvedThumb) {
         thumbBtn.style.backgroundImage = "url('" + resolvedThumb + "')";
+        const fallbackSvg = thumbBtn.querySelector(".walkthrough-thumb__svg");
+        if (fallbackSvg) fallbackSvg.style.display = "none";
       }
     }
 

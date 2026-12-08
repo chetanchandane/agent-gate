@@ -3040,16 +3040,14 @@
 </div>
 
 <script>
-  // TODO: Replace with Loom/YT walkthrough URL
   const VIDEO_WALKTHROUGH_CONFIG = {
     title: "Agent Gate: Deterministic R1-R4 Policy Regression Pipeline",
     duration: "02:32",
     metricSummary: "Lifted dev pass rate 80% -> 94%, safeguard 83% -> 100%, and blocked 6/6 bad & adversarial policy edits.",
-    platform: "loom", // "loom" or "youtube"
-    // TODO: Replace with Loom/YT walkthrough URL (e.g. "https://www.loom.com/share/your-id" or "https://youtu.be/your-id")
-    url: "https://www.loom.com/embed/placeholder-agent-gate-walkthrough",
-    thumbnailUrl: "", // Optional image URL; empty uses the instant architectural SVG facade
-    isPlaceholder: true // Set to false once you replace `url` with your real Loom or YouTube link
+    platform: "youtube", // "loom" or "youtube"
+    url: "https://youtu.be/VXt3k7bdNls",
+    thumbnailUrl: "", // Empty auto-resolves the YouTube hqdefault thumbnail
+    isPlaceholder: false
   };
 
   (function () {
@@ -3147,6 +3145,8 @@
       const resolvedThumb = cfgThumb || (ytThumbId ? "https://i.ytimg.com/vi/" + ytThumbId + "/hqdefault.jpg" : "");
       if (resolvedThumb) {
         thumbBtn.style.backgroundImage = "url('" + resolvedThumb + "')";
+        const fallbackSvg = thumbBtn.querySelector(".walkthrough-thumb__svg");
+        if (fallbackSvg) fallbackSvg.style.display = "none";
       }
     }
 
